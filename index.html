@@ -1,5 +1,36 @@
 <!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Radar Live"><meta name="theme-color" content="#101923"><title>Radar Live</title><style>
 *{box-sizing:border-box}body{margin:0;background:#0b121b;color:#e7eff7;font:15px system-ui,sans-serif}main{max-width:850px;margin:auto;padding: max(16px,env(safe-area-inset-top)) 14px max(20px,env(safe-area-inset-bottom))}header,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}h1{font-size:23px;letter-spacing:3px;margin:0}small,#status{color:#9db4c5}button,select{background:#1c2d3e;color:inherit;border:1px solid #354b60;border-radius:12px;padding:12px;font:inherit;min-height:44px}button:disabled{opacity:.4}#stage{margin:14px 0;background:#101923;border:1px solid #26394b;border-radius:16px;overflow:auto;display:grid;place-items:center;min-height:240px;aspect-ratio:1;touch-action:pan-x pan-y pinch-zoom}#pic{width:100%;height:100%;object-fit:contain}#pic[hidden]{display:none}#controls{background:#121f2d;border-radius:16px;padding:16px}input[type=range]{width:100%;accent-color:#54d8c4;margin:16px 0}#play{background:#237d76;min-width:65px;font-size:22px}.transport{display:flex;justify-content:center;gap:8px;margin:15px 0}.transport button{flex:1;max-width:85px}a{color:#83d9d0}#status{margin:14px 0;min-height:22px}#time{font-variant-numeric:tabular-nums;font-size:19px}footer{margin-top:16px;font-size:12px;color:#9db4c5} @media(orientation:landscape) and (max-height:600px){main{max-width:none;display:grid;grid-template-columns:1fr 1fr;gap:12px}header,footer{grid-column:1/-1}#stage{margin:0;min-height:0;height:65vh;aspect-ratio:auto}}
+
+/* V1.1: fit the actual viewport, retain document scrolling as fallback */
+html{color-scheme:dark}
+main{padding: max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));}
+#stage{position:relative;min-width:0}
+#pic{position:absolute;inset:0}
+#empty{padding:12px;text-align:center}
+@media (orientation:portrait) and (max-width:650px){
+main{height:100vh;height:100dvh;min-height: min-content;display:flex;flex-direction:column;gap:8px}
+header,footer,#controls{flex:none}
+header h1{font-size:clamp(17px,5vw,23px);letter-spacing:2px}
+header small{font-size:12px}
+#stage{flex:1 1 0;min-height:160px;aspect-ratio:auto;margin:0;overflow:hidden}
+#controls{padding:10px 12px;border-radius:14px}
+#status{margin:6px 0;min-height:18px;font-size:13px}
+#time{font-size:17px}
+input[type=range]{margin:5px 0;height:28px;display:block}
+.transport{margin:7px 0;gap:6px}
+button,select{padding:7px 10px;min-height:44px}
+#play{font-size:20px;min-width:50px}
+footer{margin:0;font-size:11px;line-height:1.4}
+}
+@media (orientation:landscape) and (max-height:600px){
+main{height:100vh;height:100dvh;grid-template-rows:auto minmax(150px,1fr) auto;gap:8px}
+#stage{height:auto;min-height:150px}
+#controls{align-self:center;padding:10px}
+#status{margin:5px 0}
+input[type=range]{margin:5px 0}
+.transport{margin:6px 0}
+footer{margin:0}
+}
 </style></head><body><main><header><div><h1>◉ RADAR LIVE</h1><small>中央氣象署 · 雷達迴波</small></div><button id="refresh">↻ 更新</button></header><section id="stage"><span id="empty">正在準備雷達圖片…</span><img id="pic" hidden alt="中央氣象署雷達迴波"></section><section id="controls"><div class="row"><label>影像張數 <select id="count"><option>10</option><option>20</option></select></label><label>速度 <select id="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label></div><div id="status" role="status">等待更新</div><div class="row"><strong id="time">--:--</strong><small id="pos">0 / 10</small></div><input id="seek" type="range" min="0" max="0" value="0" aria-label="時間軸" disabled><div class="row"><small id="start">--:--</small><small id="end">--:--</small></div><div class="transport"><button id="first" aria-label="第一張">|◀</button><button id="prev" aria-label="上一張">❮</button><button id="play" aria-label="播放">▶</button><button id="next" aria-label="下一張">❯</button><button id="last" aria-label="最後一張">▶|</button></div><small id="checked">每 60 秒自動檢查</small></section><footer>台灣時間 UTC+8 · <a href="https://www.cwa.gov.tw/V8/C/W/OBS_Radar.html" target="_blank" rel="noopener">氣象署官方雷達</a> · <a id="direct" target="_blank" rel="noopener">測試原始圖片</a></footer></main><script>
 'use strict';const $=id=>document.getElementById(id),step=600000,base='https://www.cwa.gov.tw/Data/radar/CV1_3600_';let frames=[],index=0,playing=false,timer,busy=false,revision=0,cache=new Map();const iso=t=>new Date(t+28800000).toISOString(),key=t=>iso(t).slice(0,16).replace(/[-T:]/g,''),hm=t=>iso(t).slice(11,16),url=t=>base+key(t)+'.png';function loadSetting(id){try{let v=localStorage.getItem(id);if(v&&Array.from($(id).options).some(o=>o.value===v))$(id).value=v}catch(e){}}function save(id){try{localStorage.setItem(id,$(id).value)}catch(e){}}loadSetting('count');loadSetting('speed');
 function probe(t){if(cache.has(t))return Promise.resolve(cache.get(t));return new Promise(resolve=>{const im=new Image();let done=false;const finish=ok=>{if(done)return;done=true;clearTimeout(timeout);im.onload=im.onerror=null;const f=ok?{t,im}:null;if(f)cache.set(t,f);resolve(f)};const timeout=setTimeout(()=>finish(false),8000);im.onload=()=>finish(im.naturalWidth>0);im.onerror=()=>finish(false);im.src=url(t)})}
