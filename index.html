@@ -10,9 +10,9 @@
 <style>
 :root{color-scheme:dark;--bg:#0b121b;--panel:#121f2d;--stage:#101923;--control:#1c2d3e;--line:#354b60;--text:#e7eff7;--muted:#9db4c5;--accent:#54d8c4;--play:#237d76;--on-play:#fff;--focus:#9ff5e7}
 :root[data-theme="ocean"]{--bg:#071d2c;--panel:#102e42;--stage:#0b2536;--control:#194157;--line:#42657b;--text:#f0f8ff;--muted:#b5d3e4;--accent:#72d4ff;--play:#165d87;--focus:#b4edff}
-:root[data-theme="navy-gray"]{--bg:#101d2d;--panel:#1a2838;--stage:#101a28;--control:#2b3848;--line:#5f7286;--text:#f0f5fa;--muted:#b8c7d6;--accent:#c1cbd7;--play:#465b6e;--focus:#e0e8f0}
-:root[data-theme="navy-blue"]{--bg:#101d2d;--panel:#172c44;--stage:#101a28;--control:#203d5d;--line:#486b94;--text:#f1f7ff;--muted:#b4cee9;--accent:#80bbff;--play:#285f97;--focus:#add8ff}
-:root[data-theme="navy-green"]{--bg:#101d2d;--panel:#172f36;--stage:#101a28;--control:#24434a;--line:#4c7775;--text:#effbf7;--muted:#b4d6ce;--accent:#85dfb1;--play:#286247;--focus:#baf3d4}
+:root[data-theme="morandi-gray"]{color-scheme:light;--bg:#BEBEBE;--panel:#D5D5D5;--stage:#BEBEBE;--control:#BEBEBE;--line:#777A7D;--text:#202426;--muted:#41484D;--accent:#354650;--play:#485860;--focus:#354650}
+:root[data-theme="morandi-beige"]{color-scheme:light;--bg:#DBD4C6;--panel:#E9E3D9;--stage:#DBD4C6;--control:#DBD4C6;--line:#8A8070;--text:#292B26;--muted:#504B40;--accent:#5C5140;--play:#615645;--focus:#5C5140}
+:root[data-theme="morandi-green"]{color-scheme:light;--bg:#A9B7AA;--panel:#CCD6CD;--stage:#A9B7AA;--control:#A9B7AA;--line:#677D6D;--text:#1D2D23;--muted:#37483E;--accent:#294835;--play:#36563E;--focus:#294835}
 *{box-sizing:border-box}html,body{margin:0;overscroll-behavior-y:none}
 body{background:var(--bg);color:var(--text);font:15px/1.35 system-ui,-apple-system,sans-serif}
 main{width:100%;max-width:850px;margin:auto;padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
@@ -28,8 +28,8 @@ button:focus-visible,select:focus-visible,input:focus-visible,.icon-select:focus
 .icon-select{position:relative;border:1px solid var(--line);background:var(--control);border-radius:11px;cursor:pointer}
 .icon-select select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;padding:0}
 .icon-select svg,.icon-button svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.65;fill:none;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
-#stage{position:relative;min-width:0;margin:12px 0;background:var(--stage);border:1px solid var(--line);border-radius:15px;overflow:hidden;display:grid;place-items:center;min-height:160px;aspect-ratio:1;touch-action:pan-x pan-y pinch-zoom}
-#mapViewport{position:absolute;left:50%;top:0;transform:translateX(-50%);overflow:hidden;background:var(--stage)}
+#stage{position:relative;width:var(--radar-size,100%);max-width:100%;height:auto;min-width:0;min-height:0;margin:12px auto;background:var(--stage);border:1px solid var(--line);border-radius:15px;overflow:hidden;display:grid;place-items:center;aspect-ratio:1 / 1;touch-action:pan-x pan-y pinch-zoom}
+#mapViewport{position:absolute;inset:0;overflow:hidden;background:var(--stage)}
 #mapViewport[hidden],#pic[hidden],#empty[hidden]{display:none}
 #pic{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:fill;transform-origin:0 0;user-select:none;-webkit-user-drag:none}
 #empty{display:grid;justify-items:center;gap:12px;color:var(--muted);padding:12px;text-align:center}
@@ -61,15 +61,15 @@ footer{margin-top:10px;font-size:11px;color:var(--muted);line-height:1.4}
 html.fit-screen,html.fit-screen body{overflow-y:hidden;overscroll-behavior-y:none}
 html.standalone,html.standalone body,html.standalone #stage{touch-action:pan-x pan-y}
 @media (orientation:portrait) and (max-width:650px){
- main{height:100vh;height:100dvh;min-height:min-content;display:flex;flex-direction:column;gap:7px;padding-top:calc(env(safe-area-inset-top,0px) + 24px);padding-bottom:max(4px,env(safe-area-inset-bottom))}
+ main{height:100vh;height:100dvh;min-height:min-content;display:flex;flex-direction:column;gap:7px;padding-top:calc(env(safe-area-inset-top,0px) + 36px);padding-bottom:max(4px,env(safe-area-inset-bottom))}
  header,footer,#controls{flex:none}header h1{font-size:clamp(15px,4.8vw,23px);letter-spacing:1.25px}header small{font-size:11px}
- #stage{flex:1 1 0;min-height:145px;aspect-ratio:auto;margin:0}
+ #stage{flex:0 0 auto;align-self:center;margin:0}
  #controls{padding:9px 11px}#time{font-size:17px}
  footer{margin:0}
 }
 @media (orientation:landscape) and (max-height:600px){
  main{max-width:none;height:100vh;height:100dvh;min-height:min-content;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(150px,1fr) auto;gap:8px}
- header,footer{grid-column:1/-1}#stage{height:auto;margin:0;min-height:150px;aspect-ratio:auto}#controls{align-self:center;padding:9px}footer{margin:0}
+ header,footer{grid-column:1/-1}#stage{margin:0;justify-self:center;align-self:center}#controls{align-self:center;padding:9px}footer{margin:0}
 }
 @media (max-width:360px){.header-actions{gap:3px}.icon-button,.icon-select{width:36px}.settings-row label{font-size:12px}.zoom-group button{min-width:34px;width:34px}.zoom-group output{min-width:42px}}
 @media (prefers-reduced-motion:reduce){.loader.searching:after{animation:none}}
@@ -81,7 +81,7 @@ html.standalone,html.standalone body,html.standalone #stage{touch-action:pan-x p
   <div class="brand"><h1>◉ RADAR LIVE</h1><small data-i18n="subtitle">中央氣象署 · 雷達迴波</small></div>
   <div class="header-actions">
     <button id="refresh" class="icon-button" aria-label="更新" title="更新"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/></svg></button>
-    <div class="icon-select" id="themeWrap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1.2a2 2 0 0 0 1.6-3.2 1.5 1.5 0 0 1 1.2-2.3h1.2A3.8 3.8 0 0 0 21 12 9 9 0 0 0 12 3Z"/><circle cx="7.6" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/><circle cx="18" cy="11.5" r="1"/></svg><select id="theme" aria-label="主題色調"><option value="midnight">午夜墨藍</option><option value="ocean">深海藍</option><option value="navy-gray">墨藍迪灰</option><option value="navy-blue">墨藍迪藍</option><option value="navy-green">墨藍迪綠</option></select></div>
+    <div class="icon-select" id="themeWrap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1.2a2 2 0 0 0 1.6-3.2 1.5 1.5 0 0 1 1.2-2.3h1.2A3.8 3.8 0 0 0 21 12 9 9 0 0 0 12 3Z"/><circle cx="7.6" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/><circle cx="18" cy="11.5" r="1"/></svg><select id="theme" aria-label="主題色調"><option value="midnight">午夜墨藍</option><option value="ocean">深海藍</option><option value="morandi-beige">莫蘭迪米色</option><option value="morandi-green">莫蘭迪綠</option><option value="morandi-gray">莫蘭迪灰</option></select></div>
     <div class="icon-select" id="languageWrap"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.3 2.5 3.5 5.5 3.5 9S14.3 18.5 12 21c-2.3-2.5-3.5-5.5-3.5-9S9.7 5.5 12 3Z"/></svg><select id="language" aria-label="語言"><option value="zh-Hant">繁體中文</option><option value="en-US">English (US)</option><option value="ja">日本語</option><option value="ko">한국어</option><option value="vi">Tiếng Việt</option><option value="id">Bahasa Indonesia</option><option value="fil">Filipino</option><option value="th">ไทย</option></select></div>
   </div>
 </header>
@@ -110,16 +110,16 @@ html.standalone,html.standalone body,html.standalone #stage{touch-action:pan-x p
 <script>
 'use strict';
 const $=id=>document.getElementById(id),root=document.documentElement,step=600000,base='https://www.cwa.gov.tw/Data/radar/CV1_3600_';
-const KEYS=['subtitle','refresh','theme','language','count','speed','zoomOut','zoomIn','location','all','timeline','first','prev','play','pause','next','last','loading','loaded','search','latest','partial','failed','retained','loadFailed','checked','auto','timezone','official','direct','image','midnight','ocean','navy-gray','navy-blue','navy-green'];
+const KEYS=['subtitle','refresh','theme','language','count','speed','zoomOut','zoomIn','location','all','timeline','first','prev','play','pause','next','last','loading','loaded','search','latest','partial','failed','retained','loadFailed','checked','auto','timezone','official','direct','image','midnight','ocean','morandi-gray','morandi-beige','morandi-green'];
 const WORDS={
-'zh-Hant':['中央氣象署 · 雷達迴波','更新','主題色調','語言','影像張數','速度','縮小','放大','縣市及外島定位','台灣','時間軸','第一張','上一張','播放','暫停','下一張','最後一張','搜尋雷達影像','已取得 {a} / {b} 張','搜尋最新 {n} 張影像…','最新 {t} · {m} 分鐘前',' · 張數不足','更新失敗：無可用圖片','，保留舊影像','載入失敗，請檢查網路或測試原始圖片','最後檢查 {t} · 每 60 秒更新','每 60 秒自動檢查','台灣時間 UTC+8','氣象署官方雷達','測試原始圖片','中央氣象署雷達迴波','午夜墨藍','深海藍','墨藍迪灰','墨藍迪藍','墨藍迪綠'],
-'en-US':['CWA · Weather radar','Refresh','Color theme','Language','Frames','Speed','Zoom out','Zoom in','City / island','Taiwan','Timeline','First frame','Previous frame','Play','Pause','Next frame','Last frame','Finding radar images','Loaded {a} / {b} frames','Finding the latest {n} frames…','Latest {t} · {m} min ago',' · Fewer frames available','Update failed: no images available','; keeping previous images','Loading failed. Check your connection or test the original image.','Checked {t} · Updates every 60 sec','Checks every 60 sec','Taiwan time UTC+8','Official CWA radar','Test original image','CWA weather radar','Midnight Navy','Deep Ocean','Navy Gray','Navy Blue','Navy Green'],
-'ja':['中央気象署 · 気象レーダー','更新','テーマ','言語','画像枚数','速度','縮小','拡大','県市・離島','台湾','タイムライン','最初の画像','前の画像','再生','一時停止','次の画像','最後の画像','レーダー画像を検索中','{a} / {b} 枚取得','最新の {n} 枚を検索中…','最新 {t} · {m} 分前',' · 枚数不足','更新失敗：画像がありません','、以前の画像を保持','読み込みに失敗しました。通信環境または元画像を確認してください。','最終確認 {t} · 60 秒ごとに更新','60 秒ごとに確認','台湾時間 UTC+8','中央気象署公式レーダー','元画像を確認','中央気象署の気象レーダー','ミッドナイトネイビー','ディープオーシャン','ネイビーグレー','ネイビーブルー','ネイビーグリーン'],
-'ko':['중앙기상서 · 기상 레이더','새로고침','테마','언어','이미지 수','속도','축소','확대','시·현 및 섬','대만','시간 표시줄','첫 이미지','이전 이미지','재생','일시 정지','다음 이미지','마지막 이미지','레이더 이미지 검색 중','{a} / {b}장 로드됨','최신 {n}장 검색 중…','최신 {t} · {m}분 전',' · 이미지 수 부족','업데이트 실패: 사용 가능한 이미지 없음',', 이전 이미지 유지','로드 실패. 네트워크 또는 원본 이미지를 확인하세요.','마지막 확인 {t} · 60초마다 업데이트','60초마다 확인','대만 시간 UTC+8','중앙기상서 공식 레이더','원본 이미지 확인','중앙기상서 기상 레이더','미드나이트 네이비','딥 오션','네이비 그레이','네이비 블루','네이비 그린'],
-'vi':['CWA · Radar thời tiết','Làm mới','Giao diện màu','Ngôn ngữ','Số ảnh','Tốc độ','Thu nhỏ','Phóng to','Tỉnh / đảo','Đài Loan','Dòng thời gian','Ảnh đầu','Ảnh trước','Phát','Tạm dừng','Ảnh tiếp','Ảnh cuối','Đang tìm ảnh radar','Đã tải {a} / {b} ảnh','Đang tìm {n} ảnh mới nhất…','Mới nhất {t} · {m} phút trước',' · Thiếu ảnh','Cập nhật thất bại: không có ảnh','; giữ lại ảnh cũ','Không tải được. Kiểm tra mạng hoặc thử ảnh gốc.','Kiểm tra lúc {t} · Cập nhật mỗi 60 giây','Kiểm tra mỗi 60 giây','Giờ Đài Loan UTC+8','Radar chính thức CWA','Thử ảnh gốc','Radar thời tiết CWA','Xanh đêm','Xanh đại dương','Xanh navy xám','Xanh navy lam','Xanh navy lục'],
-'id':['CWA · Radar cuaca','Muat ulang','Tema warna','Bahasa','Jumlah gambar','Kecepatan','Perkecil','Perbesar','Kota / pulau','Taiwan','Linimasa','Gambar pertama','Gambar sebelumnya','Putar','Jeda','Gambar berikutnya','Gambar terakhir','Mencari gambar radar','Dimuat {a} / {b} gambar','Mencari {n} gambar terbaru…','Terbaru {t} · {m} menit lalu',' · Gambar tidak lengkap','Pembaruan gagal: tidak ada gambar','; mempertahankan gambar lama','Gagal memuat. Periksa internet atau coba gambar asli.','Diperiksa {t} · Pembaruan tiap 60 detik','Diperiksa tiap 60 detik','Waktu Taiwan UTC+8','Radar resmi CWA','Uji gambar asli','Radar cuaca CWA','Biru malam','Laut dalam','Navy abu-abu','Navy biru','Navy hijau'],
-'fil':['CWA · Radar ng panahon','I-refresh','Tema ng kulay','Wika','Mga larawan','Bilis','Paliitin','Palakihin','Lungsod / isla','Taiwan','Timeline','Unang larawan','Nakaraang larawan','I-play','I-pause','Susunod na larawan','Huling larawan','Naghahanap ng mga larawan ng radar','Na-load ang {a} / {b} larawan','Hinahanap ang {n} pinakabagong larawan…','Pinakabago {t} · {m} min ang nakalipas',' · Kulang ang mga larawan','Nabigo ang pag-update: walang larawan','; pinanatili ang mga lumang larawan','Hindi ma-load. Suriin ang internet o subukan ang orihinal na larawan.','Sinuri {t} · Ina-update bawat 60 segundo','Sinusuri bawat 60 segundo','Oras sa Taiwan UTC+8','Opisyal na radar ng CWA','Subukan ang orihinal','Radar ng panahon ng CWA','Asul na hatinggabi','Malalim na dagat','Navy na abo','Navy na asul','Navy na berde'],
-'th':['CWA · เรดาร์อากาศ','รีเฟรช','ธีมสี','ภาษา','จำนวนภาพ','ความเร็ว','ย่อ','ขยาย','เมือง / เกาะ','ไต้หวัน','แถบเวลา','ภาพแรก','ภาพก่อนหน้า','เล่น','หยุดชั่วคราว','ภาพถัดไป','ภาพสุดท้าย','กำลังค้นหาภาพเรดาร์','โหลดแล้ว {a} / {b} ภาพ','กำลังค้นหา {n} ภาพล่าสุด…','ล่าสุด {t} · {m} นาทีที่แล้ว',' · จำนวนภาพไม่ครบ','อัปเดตไม่สำเร็จ: ไม่มีภาพ','; เก็บภาพเดิมไว้','โหลดไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตหรือทดสอบภาพต้นฉบับ','ตรวจสอบ {t} · อัปเดตทุก 60 วินาที','ตรวจสอบทุก 60 วินาที','เวลาไต้หวัน UTC+8','เรดาร์ทางการ CWA','ทดสอบภาพต้นฉบับ','เรดาร์อากาศ CWA','น้ำเงินเที่ยงคืน','น้ำเงินทะเลลึก','กรมท่าเทา','กรมท่าน้ำเงิน','กรมท่าเขียว']
+'zh-Hant':['中央氣象署 · 雷達迴波','更新','主題色調','語言','影像張數','速度','縮小','放大','縣市及外島定位','台灣','時間軸','第一張','上一張','播放','暫停','下一張','最後一張','搜尋雷達影像','已取得 {a} / {b} 張','搜尋最新 {n} 張影像…','最新 {t} · {m} 分鐘前',' · 張數不足','更新失敗：無可用圖片','，保留舊影像','載入失敗，請檢查網路或測試原始圖片','最後檢查 {t} · 每 60 秒更新','每 60 秒自動檢查','台灣時間 UTC+8','氣象署官方雷達','測試原始圖片','中央氣象署雷達迴波','午夜墨藍','深海藍','莫蘭迪灰','莫蘭迪米色','莫蘭迪綠'],
+'en-US':['CWA · Weather radar','Refresh','Color theme','Language','Frames','Speed','Zoom out','Zoom in','City / island','Taiwan','Timeline','First frame','Previous frame','Play','Pause','Next frame','Last frame','Finding radar images','Loaded {a} / {b} frames','Finding the latest {n} frames…','Latest {t} · {m} min ago',' · Fewer frames available','Update failed: no images available','; keeping previous images','Loading failed. Check your connection or test the original image.','Checked {t} · Updates every 60 sec','Checks every 60 sec','Taiwan time UTC+8','Official CWA radar','Test original image','CWA weather radar','Midnight Navy','Deep Ocean','Morandi Gray','Morandi Beige','Morandi Green'],
+'ja':['中央気象署 · 気象レーダー','更新','テーマ','言語','画像枚数','速度','縮小','拡大','県市・離島','台湾','タイムライン','最初の画像','前の画像','再生','一時停止','次の画像','最後の画像','レーダー画像を検索中','{a} / {b} 枚取得','最新の {n} 枚を検索中…','最新 {t} · {m} 分前',' · 枚数不足','更新失敗：画像がありません','、以前の画像を保持','読み込みに失敗しました。通信環境または元画像を確認してください。','最終確認 {t} · 60 秒ごとに更新','60 秒ごとに確認','台湾時間 UTC+8','中央気象署公式レーダー','元画像を確認','中央気象署の気象レーダー','ミッドナイトネイビー','ディープオーシャン','モランディグレー','モランディベージュ','モランディグリーン'],
+'ko':['중앙기상서 · 기상 레이더','새로고침','테마','언어','이미지 수','속도','축소','확대','시·현 및 섬','대만','시간 표시줄','첫 이미지','이전 이미지','재생','일시 정지','다음 이미지','마지막 이미지','레이더 이미지 검색 중','{a} / {b}장 로드됨','최신 {n}장 검색 중…','최신 {t} · {m}분 전',' · 이미지 수 부족','업데이트 실패: 사용 가능한 이미지 없음',', 이전 이미지 유지','로드 실패. 네트워크 또는 원본 이미지를 확인하세요.','마지막 확인 {t} · 60초마다 업데이트','60초마다 확인','대만 시간 UTC+8','중앙기상서 공식 레이더','원본 이미지 확인','중앙기상서 기상 레이더','미드나이트 네이비','딥 오션','모란디 그레이','모란디 베이지','모란디 그린'],
+'vi':['CWA · Radar thời tiết','Làm mới','Giao diện màu','Ngôn ngữ','Số ảnh','Tốc độ','Thu nhỏ','Phóng to','Tỉnh / đảo','Đài Loan','Dòng thời gian','Ảnh đầu','Ảnh trước','Phát','Tạm dừng','Ảnh tiếp','Ảnh cuối','Đang tìm ảnh radar','Đã tải {a} / {b} ảnh','Đang tìm {n} ảnh mới nhất…','Mới nhất {t} · {m} phút trước',' · Thiếu ảnh','Cập nhật thất bại: không có ảnh','; giữ lại ảnh cũ','Không tải được. Kiểm tra mạng hoặc thử ảnh gốc.','Kiểm tra lúc {t} · Cập nhật mỗi 60 giây','Kiểm tra mỗi 60 giây','Giờ Đài Loan UTC+8','Radar chính thức CWA','Thử ảnh gốc','Radar thời tiết CWA','Xanh đêm','Xanh đại dương','Xám Morandi','Be Morandi','Xanh lá Morandi'],
+'id':['CWA · Radar cuaca','Muat ulang','Tema warna','Bahasa','Jumlah gambar','Kecepatan','Perkecil','Perbesar','Kota / pulau','Taiwan','Linimasa','Gambar pertama','Gambar sebelumnya','Putar','Jeda','Gambar berikutnya','Gambar terakhir','Mencari gambar radar','Dimuat {a} / {b} gambar','Mencari {n} gambar terbaru…','Terbaru {t} · {m} menit lalu',' · Gambar tidak lengkap','Pembaruan gagal: tidak ada gambar','; mempertahankan gambar lama','Gagal memuat. Periksa internet atau coba gambar asli.','Diperiksa {t} · Pembaruan tiap 60 detik','Diperiksa tiap 60 detik','Waktu Taiwan UTC+8','Radar resmi CWA','Uji gambar asli','Radar cuaca CWA','Biru malam','Laut dalam','Abu-abu Morandi','Krem Morandi','Hijau Morandi'],
+'fil':['CWA · Radar ng panahon','I-refresh','Tema ng kulay','Wika','Mga larawan','Bilis','Paliitin','Palakihin','Lungsod / isla','Taiwan','Timeline','Unang larawan','Nakaraang larawan','I-play','I-pause','Susunod na larawan','Huling larawan','Naghahanap ng mga larawan ng radar','Na-load ang {a} / {b} larawan','Hinahanap ang {n} pinakabagong larawan…','Pinakabago {t} · {m} min ang nakalipas',' · Kulang ang mga larawan','Nabigo ang pag-update: walang larawan','; pinanatili ang mga lumang larawan','Hindi ma-load. Suriin ang internet o subukan ang orihinal na larawan.','Sinuri {t} · Ina-update bawat 60 segundo','Sinusuri bawat 60 segundo','Oras sa Taiwan UTC+8','Opisyal na radar ng CWA','Subukan ang orihinal','Radar ng panahon ng CWA','Asul na hatinggabi','Malalim na dagat','Morandi na abo','Morandi na beige','Morandi na berde'],
+'th':['CWA · เรดาร์อากาศ','รีเฟรช','ธีมสี','ภาษา','จำนวนภาพ','ความเร็ว','ย่อ','ขยาย','เมือง / เกาะ','ไต้หวัน','แถบเวลา','ภาพแรก','ภาพก่อนหน้า','เล่น','หยุดชั่วคราว','ภาพถัดไป','ภาพสุดท้าย','กำลังค้นหาภาพเรดาร์','โหลดแล้ว {a} / {b} ภาพ','กำลังค้นหา {n} ภาพล่าสุด…','ล่าสุด {t} · {m} นาทีที่แล้ว',' · จำนวนภาพไม่ครบ','อัปเดตไม่สำเร็จ: ไม่มีภาพ','; เก็บภาพเดิมไว้','โหลดไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตหรือทดสอบภาพต้นฉบับ','ตรวจสอบ {t} · อัปเดตทุก 60 วินาที','ตรวจสอบทุก 60 วินาที','เวลาไต้หวัน UTC+8','เรดาร์ทางการ CWA','ทดสอบภาพต้นฉบับ','เรดาร์อากาศ CWA','น้ำเงินเที่ยงคืน','น้ำเงินทะเลลึก','เทาโมรันดี','เบจโมรันดี','เขียวโมรันดี']
 };
 // Representative city centers/county seats. Coordinates are latitude, longitude.
 const REGIONS=[
@@ -161,9 +161,9 @@ const localePrefixes={
  'fil':{city:'Lungsod ng ',county:'Lalawigan ng ',island:'Isla ng '},
  'th':{city:'เมือง ',county:'เทศมณฑล ',island:'เกาะ '}
 };
-const themes=['midnight','ocean','navy-gray','navy-blue','navy-green'];
+const themes=['midnight','ocean','morandi-gray','morandi-beige','morandi-green'];
 let frames=[],index=0,playing=false,timer,busy=false,revision=0,cache=new Map(),lang='zh-Hant',zoom=100,region='taiwan';
-let imageRatio=1,phase='idle',searchFound=0,searchTarget=10,lastChecked=null,lastLatest=null,partial=false;
+let phase='idle',searchFound=0,searchTarget=10,lastChecked=null,lastLatest=null,partial=false;
 const iso=t=>new Date(t+28800000).toISOString(),key=t=>iso(t).slice(0,16).replace(/[-T:]/g,''),hm=t=>iso(t).slice(11,16),url=t=>base+key(t)+'.png';
 function getSaved(k,fallback){try{return localStorage.getItem(k)??fallback}catch(e){return fallback}}
 function setSaved(k,v){try{localStorage.setItem(k,String(v))}catch(e){}}
@@ -199,7 +199,7 @@ function applyLanguage(){
  renderLocations();renderStatus();queueLayout();
 }
 function applyTheme(theme){
- const previousThemes={forest:'navy-green',violet:'navy-blue',pearl:'navy-gray'};theme=previousThemes[theme]||theme;
+ const previousThemes={forest:'morandi-green',violet:'morandi-beige',pearl:'morandi-gray','navy-gray':'morandi-gray','navy-blue':'morandi-beige','navy-green':'morandi-green'};theme=previousThemes[theme]||theme;
  if(!themes.includes(theme))theme='midnight';root.dataset.theme=theme;$('theme').value=theme;
  document.querySelector('meta[name=theme-color]').content=getComputedStyle(root).getPropertyValue('--bg').trim();
  setSaved('radarTheme',theme);
@@ -208,10 +208,9 @@ function setZoom(v,save=true){zoom=Math.max(100,Math.min(300,100+Math.round((Num
  $('zoomValue').textContent=zoom+'%';$('zoomOut').disabled=zoom===100;$('zoomIn').disabled=zoom===300;$('location').disabled=zoom===100;
  if(save)setSaved('radarZoom',zoom);layoutMap()}
 function layoutMap(){
- const stage=$('stage'),view=$('mapViewport'),img=$('pic');
- const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;
- const bw=Math.min(w,h*imageRatio),bh=bw/imageRatio;
- view.style.width=bw+'px';view.style.height=bh+'px';
+ const stage=$('stage'),img=$('pic');
+ // The CWA source is 3600 × 3600. The square viewport fills the square frame, including when zoomed.
+ const bw=stage.clientWidth,bh=stage.clientHeight;if(!bw||!bh)return;
  const z=zoom/100;
  if(z===1){img.style.transform='none';return}
  // CWA CV1_3600 whole image grid: 115.00–126.50 E, 17.75–29.25 N.
@@ -220,8 +219,32 @@ function layoutMap(){
  const x=(r[6]-115)/11.5,y=(29.25-r[5])/11.5;
  img.style.transform='translate('+(bw/2-x*bw*z)+'px,'+(bh/2-y*bh*z)+'px) scale('+z+')';
 }
+// Constrain the square by BOTH available width and height on small screens.
+// Reserve intrinsic space for the controls, safe-area padding, header, and footer.
+// If the device is unusually small, keep a usable minimum and allow scrolling.
+function radarSide(width,height,portrait,landscape,headerH,controlsH,footerH,rowGap,columnGap){
+ let limit=Math.max(0,width);
+ if(landscape)limit=Math.max(0,(limit-columnGap)/2);
+ if(!portrait&&!landscape)return Math.floor(limit);
+ const available=height-headerH-footerH-(portrait?controlsH+rowGap*3:rowGap*2);
+ return Math.floor(Math.max(Math.min(145,limit),Math.min(limit,available)));
+}
+function sizeRadar(){
+ const main=document.querySelector('main'),stage=$('stage'),style=getComputedStyle(main),num=v=>parseFloat(v)||0;
+ const portrait=matchMedia('(orientation: portrait) and (max-width:650px)').matches;
+ const landscape=matchMedia('(orientation:landscape) and (max-height:600px)').matches;
+ const vv=window.visualViewport;
+ // Never resize the layout based on pinch zoom in a normal browser.
+ const viewportH=vv&&Math.abs(vv.scale-1)<0.01?Math.min(root.clientHeight,vv.height||root.clientHeight):root.clientHeight;
+ const width=main.clientWidth-num(style.paddingLeft)-num(style.paddingRight);
+ const height=viewportH-num(style.paddingTop)-num(style.paddingBottom);
+ const h=el=>el.getBoundingClientRect().height;
+ const side=radarSide(width,height,portrait,landscape,h(document.querySelector('header')),h($('controls')),h(document.querySelector('footer')),num(style.rowGap),num(style.columnGap));
+ const value=side+'px';
+ if(side>0&&stage.style.getPropertyValue('--radar-size')!==value)stage.style.setProperty('--radar-size',value);
+}
 let layoutPending=false;
-function queueLayout(){if(layoutPending)return;layoutPending=true;requestAnimationFrame(()=>{layoutPending=false;layoutMap();fitViewport()})}
+function queueLayout(){if(layoutPending)return;layoutPending=true;requestAnimationFrame(()=>{layoutPending=false;sizeRadar();layoutMap();fitViewport()})}
 function fitViewport(){
  const main=document.querySelector('main'),vv=window.visualViewport;
  // Do not lock a normal browser while its user is zoomed in.
@@ -231,7 +254,7 @@ function fitViewport(){
 }
 function progress(k,n){searchFound=k;searchTarget=n;const p=Math.min(100,Math.round(k/n*100));$('loader').style.setProperty('--progress',p+'%');$('loader').setAttribute('aria-valuenow',p);$('percent').textContent=p+'%';$('loader').classList.add('searching');renderStatus()}
 function probe(t){if(cache.has(t))return Promise.resolve(cache.get(t));return new Promise(resolve=>{const im=new Image();let done=false;const finish=ok=>{if(done)return;done=true;clearTimeout(timeout);im.onload=im.onerror=null;const f=ok?{t,im}:null;if(f)cache.set(t,f);resolve(f)};const timeout=setTimeout(()=>finish(false),8000);im.onload=()=>finish(im.naturalWidth>0);im.onerror=()=>finish(false);im.src=url(t)})}
-function draw(){if(!frames.length)return;index=Math.max(0,Math.min(index,frames.length-1));const f=frames[index],img=$('pic');const ratio=f.im.naturalWidth/f.im.naturalHeight;if(Number.isFinite(ratio)&&ratio>0)imageRatio=ratio;
+function draw(){if(!frames.length)return;index=Math.max(0,Math.min(index,frames.length-1));const f=frames[index],img=$('pic');
  if(img.getAttribute('src')!==f.im.src)img.src=f.im.src;img.hidden=false;$('mapViewport').hidden=false;$('empty').hidden=true;layoutMap();
  $('time').textContent=iso(f.t).slice(0,10)+' '+hm(f.t);$('pos').textContent=(index+1)+' / '+frames.length;$('seek').disabled=false;$('seek').max=frames.length-1;$('seek').value=index;$('start').textContent=hm(frames[0].t);$('end').textContent=hm(frames[frames.length-1].t);$('direct').href=url(f.t);
 }
