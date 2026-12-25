@@ -96,7 +96,6 @@ html.standalone,html.standalone body,html.standalone #stage{touch-action:pan-x p
   <div class="brand"><h1>◉ RADAR LIVE</h1><small data-i18n="subtitle">中央氣象署 · 雷達迴波</small></div>
   <div class="header-actions">
     <button class="icon-button" id="share" aria-label="分享"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 15V3m-5 5 5-5 5 5M6 11H4v10h16V11h-2"/></svg></button>
-    <button id="refresh" class="icon-button" aria-label="更新" title="更新"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/></svg></button>
     <div class="icon-select" id="themeWrap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1.2a2 2 0 0 0 1.6-3.2 1.5 1.5 0 0 1 1.2-2.3h1.2A3.8 3.8 0 0 0 21 12 9 9 0 0 0 12 3Z"/><circle cx="7.6" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/><circle cx="18" cy="11.5" r="1"/></svg><select id="theme" aria-label="主題色調"><option value="midnight">午夜墨藍</option><option value="ocean">深海藍</option><option value="morandi-beige">莫蘭迪米色</option><option value="morandi-green">莫蘭迪綠</option><option value="morandi-gray">莫蘭迪灰</option></select></div>
     <div class="icon-select" id="languageWrap"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.3 2.5 3.5 5.5 3.5 9S14.3 18.5 12 21c-2.3-2.5-3.5-5.5-3.5-9S9.7 5.5 12 3Z"/></svg><select id="language" aria-label="語言"><option value="zh-Hant">繁體中文</option><option value="en-US">English (US)</option><option value="ja">日本語</option><option value="ko">한국어</option><option value="vi">Tiếng Việt</option><option value="id">Bahasa Indonesia</option><option value="fil">Filipino</option><option value="th">ไทย</option></select></div>
   </div>
@@ -119,7 +118,7 @@ html.standalone,html.standalone body,html.standalone #stage{touch-action:pan-x p
   </div>
   <div id="status" role="status" hidden></div>
   <div class="transport"><button id="first" aria-label="第一張">|◀</button><button id="prev" aria-label="上一張">❮</button><button id="play" aria-label="播放">▶</button><button id="next" aria-label="下一張">❯</button><button id="last" aria-label="最後一張">▶|</button></div>
-  <small id="checked">每 60 秒自動檢查</small>
+  <small id="checked">台灣時間 UTC+8</small>
 </section>
 <footer><a data-i18n="official" href="https://www.cwa.gov.tw/V8/C/W/OBS_Radar.html" target="_blank" rel="noopener">氣象署官方雷達</a> · <a id="direct" data-i18n="direct" target="_blank" rel="noopener">測試原始圖片</a></footer>
 </main>
@@ -135,16 +134,16 @@ html.standalone,html.standalone body,html.standalone #stage{touch-action:pan-x p
 <script>
 'use strict';
 const $=id=>document.getElementById(id),root=document.documentElement,step=600000,base='https://www.cwa.gov.tw/Data/radar/CV1_3600_';
-const KEYS=['subtitle','refresh','theme','language','count','speed','zoomOut','zoomIn','location','all','timeline','first','prev','play','pause','next','last','loading','loaded','search','latest','partial','failed','retained','loadFailed','checked','auto','timezone','official','direct','image','midnight','ocean','morandi-gray','morandi-beige','morandi-green'];
+const KEYS=['subtitle','refresh','theme','language','count','speed','zoomOut','zoomIn','location','all','timeline','first','prev','play','pause','next','last','loading','loaded','search','latest','partial','failed','retained','loadFailed','checked','timezone','official','direct','image','midnight','ocean','morandi-gray','morandi-beige','morandi-green'];
 const WORDS={
-'zh-Hant':['中央氣象署 · 雷達迴波','更新','主題色調','語言','影像張數','速度','縮小','放大','縣市及外島定位','台灣','時間軸','第一張','上一張','播放','暫停','下一張','最後一張','搜尋雷達影像','已取得 {a} / {b} 張','搜尋最新 {n} 張影像…','最新 {t} · {m} 分鐘前',' · 張數不足','更新失敗：無可用圖片','，保留舊影像','載入失敗，請檢查網路或測試原始圖片','最後檢查 {t} · 每 60 秒更新','每 60 秒自動檢查','台灣時間 UTC+8','氣象署官方雷達','測試原始圖片','中央氣象署雷達迴波','午夜墨藍','深海藍','莫蘭迪灰','莫蘭迪米色','莫蘭迪綠'],
-'en-US':['CWA · Weather radar','Refresh','Color theme','Language','Frames','Speed','Zoom out','Zoom in','City / island','Taiwan','Timeline','First frame','Previous frame','Play','Pause','Next frame','Last frame','Finding radar images','Loaded {a} / {b} frames','Finding the latest {n} frames…','Latest {t} · {m} min ago',' · Fewer frames available','Update failed: no images available','; keeping previous images','Loading failed. Check your connection or test the original image.','Checked {t} · Updates every 60 sec','Checks every 60 sec','Taiwan time UTC+8','Official CWA radar','Test original image','CWA weather radar','Midnight Navy','Deep Ocean','Morandi Gray','Morandi Beige','Morandi Green'],
-'ja':['中央気象署 · 気象レーダー','更新','テーマ','言語','画像枚数','速度','縮小','拡大','県市・離島','台湾','タイムライン','最初の画像','前の画像','再生','一時停止','次の画像','最後の画像','レーダー画像を検索中','{a} / {b} 枚取得','最新の {n} 枚を検索中…','最新 {t} · {m} 分前',' · 枚数不足','更新失敗：画像がありません','、以前の画像を保持','読み込みに失敗しました。通信環境または元画像を確認してください。','最終確認 {t} · 60 秒ごとに更新','60 秒ごとに確認','台湾時間 UTC+8','中央気象署公式レーダー','元画像を確認','中央気象署の気象レーダー','ミッドナイトネイビー','ディープオーシャン','モランディグレー','モランディベージュ','モランディグリーン'],
-'ko':['중앙기상서 · 기상 레이더','새로고침','테마','언어','이미지 수','속도','축소','확대','시·현 및 섬','대만','시간 표시줄','첫 이미지','이전 이미지','재생','일시 정지','다음 이미지','마지막 이미지','레이더 이미지 검색 중','{a} / {b}장 로드됨','최신 {n}장 검색 중…','최신 {t} · {m}분 전',' · 이미지 수 부족','업데이트 실패: 사용 가능한 이미지 없음',', 이전 이미지 유지','로드 실패. 네트워크 또는 원본 이미지를 확인하세요.','마지막 확인 {t} · 60초마다 업데이트','60초마다 확인','대만 시간 UTC+8','중앙기상서 공식 레이더','원본 이미지 확인','중앙기상서 기상 레이더','미드나이트 네이비','딥 오션','모란디 그레이','모란디 베이지','모란디 그린'],
-'vi':['CWA · Radar thời tiết','Làm mới','Giao diện màu','Ngôn ngữ','Số ảnh','Tốc độ','Thu nhỏ','Phóng to','Tỉnh / đảo','Đài Loan','Dòng thời gian','Ảnh đầu','Ảnh trước','Phát','Tạm dừng','Ảnh tiếp','Ảnh cuối','Đang tìm ảnh radar','Đã tải {a} / {b} ảnh','Đang tìm {n} ảnh mới nhất…','Mới nhất {t} · {m} phút trước',' · Thiếu ảnh','Cập nhật thất bại: không có ảnh','; giữ lại ảnh cũ','Không tải được. Kiểm tra mạng hoặc thử ảnh gốc.','Kiểm tra lúc {t} · Cập nhật mỗi 60 giây','Kiểm tra mỗi 60 giây','Giờ Đài Loan UTC+8','Radar chính thức CWA','Thử ảnh gốc','Radar thời tiết CWA','Xanh đêm','Xanh đại dương','Xám Morandi','Be Morandi','Xanh lá Morandi'],
-'id':['CWA · Radar cuaca','Muat ulang','Tema warna','Bahasa','Jumlah gambar','Kecepatan','Perkecil','Perbesar','Kota / pulau','Taiwan','Linimasa','Gambar pertama','Gambar sebelumnya','Putar','Jeda','Gambar berikutnya','Gambar terakhir','Mencari gambar radar','Dimuat {a} / {b} gambar','Mencari {n} gambar terbaru…','Terbaru {t} · {m} menit lalu',' · Gambar tidak lengkap','Pembaruan gagal: tidak ada gambar','; mempertahankan gambar lama','Gagal memuat. Periksa internet atau coba gambar asli.','Diperiksa {t} · Pembaruan tiap 60 detik','Diperiksa tiap 60 detik','Waktu Taiwan UTC+8','Radar resmi CWA','Uji gambar asli','Radar cuaca CWA','Biru malam','Laut dalam','Abu-abu Morandi','Krem Morandi','Hijau Morandi'],
-'fil':['CWA · Radar ng panahon','I-refresh','Tema ng kulay','Wika','Mga larawan','Bilis','Paliitin','Palakihin','Lungsod / isla','Taiwan','Timeline','Unang larawan','Nakaraang larawan','I-play','I-pause','Susunod na larawan','Huling larawan','Naghahanap ng mga larawan ng radar','Na-load ang {a} / {b} larawan','Hinahanap ang {n} pinakabagong larawan…','Pinakabago {t} · {m} min ang nakalipas',' · Kulang ang mga larawan','Nabigo ang pag-update: walang larawan','; pinanatili ang mga lumang larawan','Hindi ma-load. Suriin ang internet o subukan ang orihinal na larawan.','Sinuri {t} · Ina-update bawat 60 segundo','Sinusuri bawat 60 segundo','Oras sa Taiwan UTC+8','Opisyal na radar ng CWA','Subukan ang orihinal','Radar ng panahon ng CWA','Asul na hatinggabi','Malalim na dagat','Morandi na abo','Morandi na beige','Morandi na berde'],
-'th':['CWA · เรดาร์อากาศ','รีเฟรช','ธีมสี','ภาษา','จำนวนภาพ','ความเร็ว','ย่อ','ขยาย','เมือง / เกาะ','ไต้หวัน','แถบเวลา','ภาพแรก','ภาพก่อนหน้า','เล่น','หยุดชั่วคราว','ภาพถัดไป','ภาพสุดท้าย','กำลังค้นหาภาพเรดาร์','โหลดแล้ว {a} / {b} ภาพ','กำลังค้นหา {n} ภาพล่าสุด…','ล่าสุด {t} · {m} นาทีที่แล้ว',' · จำนวนภาพไม่ครบ','อัปเดตไม่สำเร็จ: ไม่มีภาพ','; เก็บภาพเดิมไว้','โหลดไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตหรือทดสอบภาพต้นฉบับ','ตรวจสอบ {t} · อัปเดตทุก 60 วินาที','ตรวจสอบทุก 60 วินาที','เวลาไต้หวัน UTC+8','เรดาร์ทางการ CWA','ทดสอบภาพต้นฉบับ','เรดาร์อากาศ CWA','น้ำเงินเที่ยงคืน','น้ำเงินทะเลลึก','เทาโมรันดี','เบจโมรันดี','เขียวโมรันดี']
+'zh-Hant':['中央氣象署 · 雷達迴波','更新','主題色調','語言','影像張數','速度','縮小','放大','縣市及外島定位','台灣','時間軸','第一張','上一張','播放','暫停','下一張','最後一張','搜尋雷達影像','已取得 {a} / {b} 張','搜尋最新 {n} 張影像…','最新 {t} · {m} 分鐘前',' · 張數不足','更新失敗：無可用圖片','，保留舊影像','載入失敗，請檢查網路或測試原始圖片','最後檢查 {t}','台灣時間 UTC+8','氣象署官方雷達','測試原始圖片','中央氣象署雷達迴波','午夜墨藍','深海藍','莫蘭迪灰','莫蘭迪米色','莫蘭迪綠'],
+'en-US':['CWA · Weather radar','Refresh','Color theme','Language','Frames','Speed','Zoom out','Zoom in','City / island','Taiwan','Timeline','First frame','Previous frame','Play','Pause','Next frame','Last frame','Finding radar images','Loaded {a} / {b} frames','Finding the latest {n} frames…','Latest {t} · {m} min ago',' · Fewer frames available','Update failed: no images available','; keeping previous images','Loading failed. Check your connection or test the original image.','Checked {t}','Taiwan time UTC+8','Official CWA radar','Test original image','CWA weather radar','Midnight Navy','Deep Ocean','Morandi Gray','Morandi Beige','Morandi Green'],
+'ja':['中央気象署 · 気象レーダー','更新','テーマ','言語','画像枚数','速度','縮小','拡大','県市・離島','台湾','タイムライン','最初の画像','前の画像','再生','一時停止','次の画像','最後の画像','レーダー画像を検索中','{a} / {b} 枚取得','最新の {n} 枚を検索中…','最新 {t} · {m} 分前',' · 枚数不足','更新失敗：画像がありません','、以前の画像を保持','読み込みに失敗しました。通信環境または元画像を確認してください。','最終確認 {t}','台湾時間 UTC+8','中央気象署公式レーダー','元画像を確認','中央気象署の気象レーダー','ミッドナイトネイビー','ディープオーシャン','モランディグレー','モランディベージュ','モランディグリーン'],
+'ko':['중앙기상서 · 기상 레이더','새로고침','테마','언어','이미지 수','속도','축소','확대','시·현 및 섬','대만','시간 표시줄','첫 이미지','이전 이미지','재생','일시 정지','다음 이미지','마지막 이미지','레이더 이미지 검색 중','{a} / {b}장 로드됨','최신 {n}장 검색 중…','최신 {t} · {m}분 전',' · 이미지 수 부족','업데이트 실패: 사용 가능한 이미지 없음',', 이전 이미지 유지','로드 실패. 네트워크 또는 원본 이미지를 확인하세요.','마지막 확인 {t}','대만 시간 UTC+8','중앙기상서 공식 레이더','원본 이미지 확인','중앙기상서 기상 레이더','미드나이트 네이비','딥 오션','모란디 그레이','모란디 베이지','모란디 그린'],
+'vi':['CWA · Radar thời tiết','Làm mới','Giao diện màu','Ngôn ngữ','Số ảnh','Tốc độ','Thu nhỏ','Phóng to','Tỉnh / đảo','Đài Loan','Dòng thời gian','Ảnh đầu','Ảnh trước','Phát','Tạm dừng','Ảnh tiếp','Ảnh cuối','Đang tìm ảnh radar','Đã tải {a} / {b} ảnh','Đang tìm {n} ảnh mới nhất…','Mới nhất {t} · {m} phút trước',' · Thiếu ảnh','Cập nhật thất bại: không có ảnh','; giữ lại ảnh cũ','Không tải được. Kiểm tra mạng hoặc thử ảnh gốc.','Kiểm tra lúc {t}','Giờ Đài Loan UTC+8','Radar chính thức CWA','Thử ảnh gốc','Radar thời tiết CWA','Xanh đêm','Xanh đại dương','Xám Morandi','Be Morandi','Xanh lá Morandi'],
+'id':['CWA · Radar cuaca','Muat ulang','Tema warna','Bahasa','Jumlah gambar','Kecepatan','Perkecil','Perbesar','Kota / pulau','Taiwan','Linimasa','Gambar pertama','Gambar sebelumnya','Putar','Jeda','Gambar berikutnya','Gambar terakhir','Mencari gambar radar','Dimuat {a} / {b} gambar','Mencari {n} gambar terbaru…','Terbaru {t} · {m} menit lalu',' · Gambar tidak lengkap','Pembaruan gagal: tidak ada gambar','; mempertahankan gambar lama','Gagal memuat. Periksa internet atau coba gambar asli.','Diperiksa {t}','Waktu Taiwan UTC+8','Radar resmi CWA','Uji gambar asli','Radar cuaca CWA','Biru malam','Laut dalam','Abu-abu Morandi','Krem Morandi','Hijau Morandi'],
+'fil':['CWA · Radar ng panahon','I-refresh','Tema ng kulay','Wika','Mga larawan','Bilis','Paliitin','Palakihin','Lungsod / isla','Taiwan','Timeline','Unang larawan','Nakaraang larawan','I-play','I-pause','Susunod na larawan','Huling larawan','Naghahanap ng mga larawan ng radar','Na-load ang {a} / {b} larawan','Hinahanap ang {n} pinakabagong larawan…','Pinakabago {t} · {m} min ang nakalipas',' · Kulang ang mga larawan','Nabigo ang pag-update: walang larawan','; pinanatili ang mga lumang larawan','Hindi ma-load. Suriin ang internet o subukan ang orihinal na larawan.','Sinuri {t}','Oras sa Taiwan UTC+8','Opisyal na radar ng CWA','Subukan ang orihinal','Radar ng panahon ng CWA','Asul na hatinggabi','Malalim na dagat','Morandi na abo','Morandi na beige','Morandi na berde'],
+'th':['CWA · เรดาร์อากาศ','รีเฟรช','ธีมสี','ภาษา','จำนวนภาพ','ความเร็ว','ย่อ','ขยาย','เมือง / เกาะ','ไต้หวัน','แถบเวลา','ภาพแรก','ภาพก่อนหน้า','เล่น','หยุดชั่วคราว','ภาพถัดไป','ภาพสุดท้าย','กำลังค้นหาภาพเรดาร์','โหลดแล้ว {a} / {b} ภาพ','กำลังค้นหา {n} ภาพล่าสุด…','ล่าสุด {t} · {m} นาทีที่แล้ว',' · จำนวนภาพไม่ครบ','อัปเดตไม่สำเร็จ: ไม่มีภาพ','; เก็บภาพเดิมไว้','โหลดไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตหรือทดสอบภาพต้นฉบับ','ตรวจสอบ {t}','เวลาไต้หวัน UTC+8','เรดาร์ทางการ CWA','ทดสอบภาพต้นฉบับ','เรดาร์อากาศ CWA','น้ำเงินเที่ยงคืน','น้ำเงินทะเลลึก','เทาโมรันดี','เบจโมรันดี','เขียวโมรันดี']
 };
 // Representative city centers/county seats. Coordinates are latitude, longitude.
 const REGIONS=[
@@ -209,7 +208,10 @@ function renderStatus(){
  const status=$('status');
  status.hidden=phase!=='failed'||!frames.length;
  status.textContent=status.hidden?'':t('failed')+t('retained');
- $('checked').textContent=t('timezone')+' · '+(lastChecked===null?t('auto'):t('checked',{t:hm(lastChecked)}));
+ const info=[t('timezone')];
+ if(lastChecked!==null)info.push(t('checked',{t:hm(lastChecked)}));
+ if(lastLatest!==null)info.push(t('latest',{t:hm(lastLatest),m:Math.max(0,Math.floor((Date.now()-lastLatest)/60000))}));
+ $('checked').textContent=info.join(' · ');
  $('loadnote').textContent=phase==='failed'&&!frames.length?t('loadFailed'):a>0?t('loaded',{a,b:n}):t('loading');
  $('loader').setAttribute('aria-label',t('loading'));
 }
@@ -217,7 +219,7 @@ function applyLanguage(){
  syncSettings();shareLabels();
  root.lang=lang;$('language').value=lang;
  document.querySelectorAll('[data-i18n]').forEach(el=>el.textContent=t(el.dataset.i18n));
- for(const id of ['refresh','theme','language','zoomOut','zoomIn','location','first','prev','next','last']){$(id).setAttribute('aria-label',t(id));$(id).title=t(id)}
+ for(const id of ['theme','language','zoomOut','zoomIn','location','first','prev','next','last']){$(id).setAttribute('aria-label',t(id));$(id).title=t(id)}
  $('themeWrap').title=t('theme');$('languageWrap').title=t('language');$('seek').setAttribute('aria-label',t('timeline'));
  $('pic').alt=t('image');$('count').setAttribute('aria-label',t('count'));$('speed').setAttribute('aria-label',t('speed'));
  for(const opt of $('theme').options)opt.textContent=t(opt.value);
@@ -230,8 +232,8 @@ function applyTheme(theme){
  document.querySelector('meta[name=theme-color]').content=getComputedStyle(root).getPropertyValue('--bg').trim();
  setSaved('radarTheme',theme);
 }
-function setZoom(v,save=true){zoom=Math.max(100,Math.min(400,100+Math.round((Number(v)-100)/25)*25));if(!Number.isFinite(zoom))zoom=100;
- $('zoomValue').textContent=zoom+'%';$('zoomOut').disabled=zoom===100;$('zoomIn').disabled=zoom===400;$('location').disabled=zoom===100;
+function setZoom(v,save=true){zoom=Math.max(100,Math.min(500,100+Math.round((Number(v)-100)/25)*25));if(!Number.isFinite(zoom))zoom=100;
+ $('zoomValue').textContent=zoom+'%';$('zoomOut').disabled=zoom===100;$('zoomIn').disabled=zoom===500;$('location').disabled=zoom===100;
  if(save)setSaved('radarZoom',zoom);layoutMap()}
 function layoutMap(){
  const stage=$('stage'),img=$('pic');
@@ -394,7 +396,7 @@ $('sendShot').onclick=async()=>{
 loadChoice('count');loadChoice('speed');loadChoice('language','radarLanguage');lang=$('language').value;
 const savedRegion=getSaved('radarRegion','taiwan');if(REGIONS.some(r=>r[0]===savedRegion))region=savedRegion;
 const zoomSaved=Number(getSaved('radarZoom',100));setZoom(zoomSaved,false);applyTheme(getSaved('radarTheme','midnight'));searchTarget=Number($('count').value);$('pos').textContent='0 / '+searchTarget;applyLanguage();
-$('refresh').onclick=refresh;$('count').onchange=()=>{syncSettings();setSaved('count',$('count').value);refresh()};$('speed').onchange=()=>{syncSettings();setSaved('speed',$('speed').value);tick()};
+$('count').onchange=()=>{syncSettings();setSaved('count',$('count').value);refresh()};$('speed').onchange=()=>{syncSettings();setSaved('speed',$('speed').value);tick()};
 $('play').onclick=()=>play(!playing);$('first').onclick=()=>jump(0);$('last').onclick=()=>jump(frames.length-1);$('prev').onclick=()=>jump(index-1);$('next').onclick=()=>jump(index+1);$('seek').oninput=()=>jump(Number($('seek').value));
 $('zoomOut').onclick=()=>setZoom(zoom-25);$('zoomIn').onclick=()=>setZoom(zoom+25);
 $('location').onchange=()=>{region=$('location').value;setSaved('radarRegion',region);layoutMap()};
