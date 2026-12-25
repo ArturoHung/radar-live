@@ -128,8 +128,6 @@ html.standalone,html.standalone body,html.standalone #stage{touch-action:pan-x p
  <img id="preview" hidden alt="">
  <button id="sendShot" disabled></button>
  <small role="status" id="shareMsg"></small>
- <div id="recover" hidden><a id="sourceImage" target="_blank" rel="noopener"></a><button id="pickImage"></button><input type="file" accept="image/png,image/jpeg" id="localImage" hidden></div>
- <a id="downloadShot" hidden></a>
 </dialog>
 <script>
 'use strict';
@@ -237,7 +235,7 @@ function applyTheme(theme){
  document.querySelector('meta[name=theme-color]').content=getComputedStyle(root).getPropertyValue('--bg').trim();
  setSaved('radarTheme',theme);
 }
-function setZoom(v,save=true){zoom=Math.max(100,Math.min(500,100+Math.round((Number(v)-100)/25)*25));if(!Number.isFinite(zoom))zoom=100;
+function setZoom(v,save=true){zoom=Math.max(100,Math.min(500,100+Math.round((Number(v)-100)/100)*100));if(!Number.isFinite(zoom))zoom=100;
  $('zoomValue').textContent=zoom+'%';$('zoomOut').disabled=zoom===100;$('zoomIn').disabled=zoom===500;$('location').disabled=zoom===100;
  if(save)setSaved('radarZoom',zoom);layoutMap()}
 function layoutMap(){
@@ -304,33 +302,34 @@ async function refresh(){
   const match=frames.findIndex(f=>f.t===old);
   index=latest!==lastLatest||!playing||match<0?frames.length-1:match;
   lastLatest=latest;phase='ready';draw();tick();
+  if($('shareBox').open&&preparedTime!==latest)prepareShot();
  }else{phase='failed'}
  renderStatus();queueLayout();for(const t of cache.keys())if(t<now-86400000)cache.delete(t);
 }
 const shareStrings={
- 'zh-Hant':['分享','關閉','分享連結','分享截圖','正在產生截圖…','下載截圖','已複製連結','請長按複製連結','無法直接匯出。請儲存下方原圖，再選取同一張圖片產生截圖。','開啟此影格原圖','選取已儲存的原圖','請選擇此影格的 3600 × 3600 原圖','請使用下方下載連結','等待雷達圖片'],
- 'en-US':['Share','Close','Share link','Share snapshot','Preparing snapshot…','Download image','Link copied','Press and hold to copy','Export unavailable. Save the original below, then select it to create the snapshot.','Open original frame','Select saved image','Choose the original 3600 × 3600 frame','Use the download link below','Waiting for radar'],
- ja:['共有','閉じる','リンクを共有','画像を共有','画像を作成中…','画像を保存','リンクをコピーしました','長押ししてコピー','下の元画像を保存してから選択してください。','元画像を開く','保存した画像を選択','3600 × 3600 の元画像を選択してください','下のリンクから保存してください','画像待ち'],
- ko:['공유','닫기','링크 공유','화면 공유','이미지 준비 중…','이미지 저장','링크 복사됨','길게 눌러 복사','아래 원본 이미지를 저장한 후 선택하세요.','원본 열기','저장한 이미지 선택','3600 × 3600 원본을 선택하세요','아래 링크에서 다운로드하세요','레이더 대기 중'],
- vi:['Chia sẻ','Đóng','Chia sẻ liên kết','Chia sẻ ảnh','Đang tạo ảnh…','Tải ảnh','Đã sao chép','Nhấn giữ để sao chép','Hãy lưu ảnh gốc bên dưới rồi chọn ảnh đó.','Mở ảnh gốc','Chọn ảnh đã lưu','Chọn ảnh gốc 3600 × 3600','Dùng liên kết tải bên dưới','Đang chờ ảnh'],
- id:['Bagikan','Tutup','Bagikan tautan','Bagikan gambar','Menyiapkan gambar…','Unduh gambar','Tautan disalin','Tekan lama untuk menyalin','Simpan gambar asli di bawah, lalu pilih gambar tersebut.','Buka gambar asli','Pilih gambar tersimpan','Pilih gambar asli 3600 × 3600','Gunakan tautan unduhan di bawah','Menunggu radar'],
- fil:['Ibahagi','Isara','Ibahagi ang link','Ibahagi ang larawan','Inihahanda ang larawan…','I-download ang larawan','Nakopya ang link','Pindutin nang matagal para kopyahin','I-save ang orihinal sa ibaba at piliin ang larawang iyon.','Buksan ang orihinal','Piliin ang na-save na larawan','Piliin ang orihinal na 3600 × 3600','Gamitin ang link sa ibaba','Naghihintay ng larawan'],
- th:['แชร์','ปิด','แชร์ลิงก์','แชร์ภาพ','กำลังสร้างภาพ…','ดาวน์โหลดภาพ','คัดลอกลิงก์แล้ว','กดค้างเพื่อคัดลอก','บันทึกภาพต้นฉบับด้านล่างแล้วเลือกภาพนั้น','เปิดภาพต้นฉบับ','เลือกภาพที่บันทึก','เลือกภาพต้นฉบับ 3600 × 3600','ใช้ลิงก์ดาวน์โหลดด้านล่าง','กำลังรอภาพ']
+ 'zh-Hant':["分享","關閉","分享連結","分享截圖","正在產生截圖…","圖片準備失敗，點「分享截圖」重試。","已複製連結","請長按複製連結","此瀏覽器無法分享圖片，請改用分享連結。","等待雷達圖片"],
+ 'en-US':["Share","Close","Share link","Share snapshot","Preparing snapshot…","Image unavailable. Tap Share snapshot to retry.","Link copied","Press and hold to copy","Image sharing unavailable. Share the link instead.","Waiting for radar"],
+ ja:["共有","閉じる","リンクを共有","画像を共有","画像を作成中…","画像の準備に失敗しました。もう一度お試しください。","リンクをコピーしました","長押ししてコピー","画像を共有できません。リンクを共有してください。","画像待ち"],
+ ko:["공유","닫기","링크 공유","화면 공유","이미지 준비 중…","이미지 준비 실패. 다시 시도하세요.","링크 복사됨","길게 눌러 복사","이미지를 공유할 수 없습니다. 링크를 공유하세요.","레이더 대기 중"],
+ vi:["Chia sẻ","Đóng","Chia sẻ liên kết","Chia sẻ ảnh","Đang tạo ảnh…","Không thể tạo ảnh. Hãy thử lại.","Đã sao chép","Nhấn giữ để sao chép","Không thể chia sẻ ảnh. Hãy chia sẻ liên kết.","Đang chờ ảnh"],
+ id:["Bagikan","Tutup","Bagikan tautan","Bagikan gambar","Menyiapkan gambar…","Gagal membuat gambar. Coba lagi.","Tautan disalin","Tekan lama untuk menyalin","Gambar tidak dapat dibagikan. Bagikan tautan.","Menunggu radar"],
+ fil:["Ibahagi","Isara","Ibahagi ang link","Ibahagi ang larawan","Inihahanda ang larawan…","Hindi nagawa ang larawan. Subukang muli.","Nakopya ang link","Pindutin nang matagal para kopyahin","Hindi maibahagi ang larawan. Ibahagi ang link.","Naghihintay ng larawan"],
+ th:["แชร์","ปิด","แชร์ลิงก์","แชร์ภาพ","กำลังสร้างภาพ…","สร้างภาพไม่สำเร็จ โปรดลองอีกครั้ง","คัดลอกลิงก์แล้ว","กดค้างเพื่อคัดลอก","แชร์ภาพไม่ได้ โปรดแชร์ลิงก์","กำลังรอภาพ"]
 };
 const shareText=i=>shareStrings[lang][i];
 const pageURL='https://arturohung.github.io/radar-live/';
-let shot=null,shotUrl='',session=0,selected=null;
+let shot=null,shotUrl='',session=0,preparedTime=null;
 function shareLabels(){
  $('share').title=shareText(0);$('share').setAttribute('aria-label',shareText(0));
  $('closeShare').setAttribute('aria-label',shareText(1));
- for(const [id,i] of Object.entries({shareHeading:0,sendLink:2,sendShot:3,downloadShot:5,sourceImage:9,pickImage:10}))$(id).textContent=shareText(i);
+ for(const [id,i] of Object.entries({shareHeading:0,sendLink:2,sendShot:3}))$(id).textContent=shareText(i);
  $('preview').alt=shareText(3);$('shareURL').setAttribute('aria-label',shareText(2));
 }
 function clearShot(){
- ++session;shot=null;selected=null;if(shotUrl)URL.revokeObjectURL(shotUrl);shotUrl='';
- $('preview').removeAttribute('src');$('downloadShot').removeAttribute('href');
- for(const id of ['preview','downloadShot','recover','shareURL'])$(id).hidden=true;
- $('sendShot').disabled=true;$('localImage').value='';$('shareMsg').textContent='';
+ ++session;shot=null;preparedTime=null;if(shotUrl)URL.revokeObjectURL(shotUrl);shotUrl='';
+ $('preview').removeAttribute('src');
+ for(const id of ['preview','shareURL'])$(id).hidden=true;
+ $('sendShot').disabled=true;$('shareMsg').textContent='';
 }
 function exportPng(image,f){
  const canvas=document.createElement('canvas');canvas.width=1200;canvas.height=1460;
@@ -351,51 +350,51 @@ function exportPng(image,f){
  return new Promise((ok,bad)=>canvas.toBlob(b=>b?ok(b):bad(Error('PNG')),'image/png'));
 }
 function supportsFiles(file){
- try{return !!(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]}))}catch{return false}
+ try{return !!navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]}))}catch{return false}
 }
-async function prepareShot(src,local=false){
- const id=++session,f=selected;if(!f)return;
- $('shareMsg').textContent=shareText(4);$('recover').hidden=true;
- try{
-  const im=new Image();if(!local)im.crossOrigin='anonymous';
-  await new Promise((resolve,reject)=>{
-   const timer=setTimeout(()=>reject(Error('timeout')),12000);
-   im.onload=()=>{clearTimeout(timer);resolve()};im.onerror=()=>{clearTimeout(timer);reject(Error('image'))};im.src=src;
-  });
-  if(id!==session)return;
-  if(im.naturalWidth!==3600||im.naturalHeight!==3600)throw Error('size');
-  const blob=await exportPng(im,f);if(id!==session)return;
-  const name='RadarLive-'+key(f.time)+'.png';
-  shotUrl=URL.createObjectURL(blob);
-  shot=typeof File==='function'?new File([blob],name,{type:'image/png'}):null;
-  $('preview').src=shotUrl;$('preview').hidden=false;
-  $('downloadShot').href=shotUrl;$('downloadShot').download=name;$('downloadShot').hidden=false;
-  $('sendShot').disabled=false;$('sendShot').textContent=shareText(shot&&supportsFiles(shot)?3:5);
-  $('downloadShot').hidden=!(shot&&supportsFiles(shot));$('shareMsg').textContent='';
- }catch(e){if(id===session){$('recover').hidden=false;$('shareMsg').textContent=shareText(local?11:8)}}
- finally{if(local)URL.revokeObjectURL(src)}
+function shareImage(src){
+ return new Promise((resolve,reject)=>{
+  const im=new Image();im.crossOrigin='anonymous';im.referrerPolicy='no-referrer';
+  const timeout=setTimeout(()=>{im.onload=im.onerror=null;reject(Error('timeout'))},10000);
+  im.onload=()=>{clearTimeout(timeout);if(im.naturalWidth===3600&&im.naturalHeight===3600)resolve(im);else reject(Error('size'))};
+  im.onerror=()=>{clearTimeout(timeout);reject(Error('image'))};im.src=src;
+ });
 }
-$('share').onclick=()=>{
- clearShot();shareLabels();$('shareBox').showModal();
- const frame=frames[index];if(!frame){$('shareMsg').textContent=shareText(13);return}
+async function prepareShot(){
+ clearShot();
+ const id=session,time=lastLatest;
+ if(time===null){$('shareMsg').textContent=shareText(9);return}
+ preparedTime=time;
  const r=REGIONS.find(v=>v[0]===region)||REGIONS[0];
- selected={time:frame.t,z:zoom/100,x:zoom===100 ? 0.5 : (r[6]-118)/6,y:zoom===100 ? 0.5 : (26.5-r[5])/6,place:zoom===100?t('all'):regionName(r)};
- $('sourceImage').href=url(frame.t);$('sourceImage').textContent=shareText(9)+' · '+hm(frame.t);
- prepareShot(url(frame.t));
-};
+ const f={time,z:zoom/100,x:zoom===100 ? 0.5 : (r[6]-118)/6,y:zoom===100 ? 0.5 : (26.5-r[5])/6,place:zoom===100?t('all'):regionName(r)};
+ $('shareMsg').textContent=shareText(4);
+ const src=url(time);
+ // Only the public, timestamped CWA URL goes to the fallback image service.
+ for(const link of [src,'https://wsrv.nl/?url='+encodeURIComponent(src)+'&output=png']){
+  try{
+   const im=await shareImage(link);if(id!==session)return;
+   const blob=await exportPng(im,f);if(id!==session)return;
+   shotUrl=URL.createObjectURL(blob);
+   $('preview').src=shotUrl;$('preview').hidden=false;
+   shot=typeof File==='function'?new File([blob],'RadarLive-'+key(time)+'.png',{type:'image/png'}):null;
+   const ok=shot&&supportsFiles(shot);
+   $('sendShot').disabled=!ok;$('shareMsg').textContent=ok?'':shareText(8);
+   return;
+  }catch{if(id!==session)return}
+ }
+ $('sendShot').disabled=false;$('shareMsg').textContent=shareText(5);
+}
+$('share').onclick=()=>{shareLabels();$('shareBox').showModal();prepareShot()};
 $('closeShare').onclick=()=>$('shareBox').close();
 $('shareBox').onclose=clearShot;
-$('pickImage').onclick=()=>$('localImage').click();
-$('localImage').onchange=()=>{const f=$('localImage').files[0];if(f&&selected){$('localImage').value='';prepareShot(URL.createObjectURL(f),true)}};
 $('sendLink').onclick=async()=>{
  if(navigator.share){try{await navigator.share({title:'Radar Live',url:pageURL});return}catch(e){if(e.name==='AbortError')return}}
  try{await navigator.clipboard.writeText(pageURL);$('shareMsg').textContent=shareText(6)}
  catch{$('shareURL').value=pageURL;$('shareURL').hidden=false;$('shareURL').select();$('shareMsg').textContent=shareText(7)}
 };
 $('sendShot').onclick=async()=>{
- if(!shotUrl)return;
- if(!shot||!supportsFiles(shot)){$('downloadShot').click();return}
- try{await navigator.share({files:[shot]})}catch(e){if(e.name!=='AbortError'){$('downloadShot').hidden=false;$('shareMsg').textContent=shareText(12)}}
+ if(!shot){prepareShot();return}
+ try{await navigator.share({files:[shot]})}catch(e){if(e.name!=='AbortError')$('shareMsg').textContent=shareText(8)}
 };
 
 loadChoice('count');loadChoice('speed');loadChoice('language','radarLanguage');lang=$('language').value;
@@ -403,7 +402,7 @@ const savedRegion=getSaved('radarRegion','taiwan');if(savedRegion!=='dongsha'&&R
 const zoomSaved=Number(getSaved('radarZoom',100));setZoom(zoomSaved,false);applyTheme(getSaved('radarTheme','midnight'));searchTarget=Number($('count').value);$('pos').textContent='0 / '+searchTarget;applyLanguage();
 $('count').onchange=()=>{syncSettings();setSaved('count',$('count').value);refresh()};$('speed').onchange=()=>{syncSettings();setSaved('speed',$('speed').value);tick()};
 $('play').onclick=()=>play(!playing);$('seek').oninput=()=>jump(Number($('seek').value));
-$('zoomOut').onclick=()=>setZoom(zoom-25);$('zoomIn').onclick=()=>setZoom(zoom+25);
+$('zoomOut').onclick=()=>setZoom(zoom-100);$('zoomIn').onclick=()=>setZoom(zoom+100);
 $('location').onchange=()=>{region=$('location').value;setSaved('radarRegion',region);layoutMap()};
 $('theme').onchange=()=>applyTheme($('theme').value);$('language').onchange=()=>{lang=$('language').value;setSaved('radarLanguage',lang);applyLanguage()};
 window.addEventListener('resize',queueLayout);window.addEventListener('orientationchange',queueLayout);
