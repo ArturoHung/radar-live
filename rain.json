@@ -252,7 +252,8 @@
   "CV1_RCNT_3600_20261231174912_8cb84f786eb8e5d08aeedc1fddf4c79f6e4e218edd78e425ef8cc55f4a76699c.png",
   "CV1_RCNT_3600_20261231175055_6dbcacd6172776c142567c9eda0746f64be575c27a5b737527f7c0a52aded1f8.png",
   "CV1_RCNT_3600_20261231175314_ca4fd863cb787ceb608ec8539942a75ac3a81511bcbaf0d6b0ae6cec82aaee50.png",
-  "CV1_RCNT_3600_20261231175441_8f4ce6bfff87a2d3af4fe2179b48edaef4b1f6934501b6d5a1870b15e6462a8e.png"
+  "CV1_RCNT_3600_20261231175441_8f4ce6bfff87a2d3af4fe2179b48edaef4b1f6934501b6d5a1870b15e6462a8e.png",
+  "CV1_RCNT_3600_20261231175631_99a3e39e7ebae7b90c61f38f33744848d025376003d17bf6646ab2e92f7afa29.png"
  ],
  "RCLY": [
   "CV1_RCLY_3600_20261231140116_08b46e1960f9b2633cbf6b894d395779b2c73b639dff6385fe67a7d13d30a4e8.png",
@@ -387,7 +388,7 @@
    3600
   ],
   "RCNT": [
-   "CV1_RCNT_3600_20261231175441_8f4ce6bfff87a2d3af4fe2179b48edaef4b1f6934501b6d5a1870b15e6462a8e.png",
+   "CV1_RCNT_3600_20261231175631_99a3e39e7ebae7b90c61f38f33744848d025376003d17bf6646ab2e92f7afa29.png",
    3600,
    3600
   ],
@@ -397,7 +398,14 @@
    3600
   ]
  },
- "generatedAt": 1798711196,
+ "generatedAt": 1798711234,
+ "listingInfo": {
+  "variables": [
+   "RadarRainImg"
+  ],
+  "count": 603,
+  "cors": ""
+ },
  "publicListings": [
   "https://www.cwa.gov.tw/Data/js/obs_img/Observe_radar_rain.js"
  ]
