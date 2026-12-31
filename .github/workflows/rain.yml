@@ -2,7 +2,7 @@ name: Rain radar index
 on:
   workflow_dispatch:
   schedule:
-    - cron: '*/5 * * * *'
+    - cron: '2-59/5 * * * *'
   push:
     paths: ['.github/workflows/rain.yml', 'tools/rain_index.py']
 concurrency: rain-index
@@ -43,7 +43,18 @@ jobs:
           else
             git switch --orphan rain-data
           fi
-          cp "$RUNNER_TEMP/index/rain.json" rain.json
+          python - <<'PY'
+          import json, os, pathlib
+          out=pathlib.Path('rain.json')
+          old=json.loads(out.read_text()) if out.exists() else {}
+          data=json.loads((pathlib.Path(os.environ['RUNNER_TEMP'])/'index'/'rain.json').read_text())
+          for code in ('RCSL','RCNT','RCLY'):
+              prior=old.get(code,[])
+              if prior and (len(data[code])<2 or prior[-1]>data[code][-1]):
+                  data[code]=prior
+                  data['verified'].pop(code,None)
+          out.write_text(json.dumps(data,indent=1))
+          PY
           git add rain.json
           git diff --cached --quiet && exit 0
           git -c user.email='41898282+github-actions[bot]@users.noreply.github.com' -c user.name='github-actions[bot]' commit -m 'Update CWA radar timestamps'
