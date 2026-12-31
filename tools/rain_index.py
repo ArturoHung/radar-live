@@ -60,4 +60,18 @@ if __name__=='__main__':
     print({k:len(v) for k,v in result.items()})
     if min(map(len,result.values()))<2:
         raise SystemExit('Incomplete CWA listings; keeping last successful index')
+    # Test only the newest frame at each station, without retaining images.
+    import urllib.request, struct
+    verified={}
+    for code,names in result.items():
+        img=f'https://www.cwa.gov.tw/Data/radar_rain/CV1_{code}_3600/{names[-1]}'
+        try:
+            with urllib.request.urlopen(img,timeout=12) as response:
+                header=response.read(24)
+                if header[:8]==b'\x89PNG\r\n\x1a\n' and len(header)==24:
+                    verified[code]=[names[-1],*struct.unpack('>II',header[16:24])]
+        except OSError as e:
+            print(code,str(e))
+    print(verified)
+    result['verified']=verified
     Path('rain.json').write_text(json.dumps(result,indent=1))
