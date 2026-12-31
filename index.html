@@ -207,7 +207,7 @@ function renderLocations(){
 
 const stations=['RCSL','RCNT','RCLY'];
 const rainWords={
- 'zh-Hant':['全台回波','降雨雷達','新北樹林','臺中南屯','高雄林園','暫無回放清單，僅顯示單站圖。時間請以圖面為準。','資料延遲','前往氣象署回放'],
+ 'zh-Hant':['全台回波','降雨雷達','新北樹林','臺中南屯','高雄林園','暫無回放清單，僅顯示單站圖。時間請以圖面為準。','資料延遲，回放截至','前往氣象署回放'],
  'en-US':['Taiwan','Rain radar','Shulin','Nantun','Linyuan','History unavailable. Check the time on the station image.','Delayed','CWA playback'],
  ja:['台湾全域','降雨レーダー','樹林','南屯','林園','履歴なし。画像内の時刻をご確認ください。','遅延','気象署で再生'],
  ko:['대만 전역','강우 레이더','수린','난툰','린위안','기록 없음. 이미지의 시간을 확인하세요.','지연','기상서 재생'],
@@ -249,14 +249,19 @@ function parseRain(data,code,now,count){
  const byTime=new Map();
  for(const name of data[code]||[]){
   const m=/^CV1_(RCSL|RCNT|RCLY)_3600_(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)(\d\d)_[a-f0-9]{64}\.png$/i.exec(name);
-  if(!m||m[1]!==code)continue;
+  if(typeof name!=='string'||!m||m[1]!==code)continue;
   const t=Date.UTC(+m[2],m[3]-1,+m[4],m[5]-8,+m[6],+m[7]);
-  if(t>now+30000||t<=now-count*step||iso(t).slice(0,19).replace(/[-T:]/g,'')!==m.slice(2).join(''))continue;
+  if(t>now+30000||t<=now-86400000||iso(t).slice(0,19).replace(/[-T:]/g,'')!==m.slice(2).join(''))continue;
   byTime.set(t,{t,src:'https://www.cwa.gov.tw/Data/radar_rain/CV1_'+code+'_3600/'+name})
  }
- return [...byTime.values()].sort((a,b)=>a.t-b.t)
+ return rainHour([...byTime.values()],count)
 }
 
+function rainHour(items,count=6){
+ const sorted=items.sort((a,b)=>a.t-b.t);
+ const end=sorted.at(-1)?.t;
+ return sorted.filter(f=>f.t>end-count*step)
+}
 function clearBuffer(keep=new Set()){
  for(const [src,item] of buffer)if(!keep.has(src)){buffer.delete(src);item.cancel()}
 }
@@ -292,6 +297,38 @@ async function prepareRain(items,r){
  await Promise.all(Array.from({length:Math.min(3,items.length)},worker));
  return items.filter(f=>f.im)
 }
+const cwaListing='https://www.cwa.gov.tw/Data/js/obs_img/Observe_radar_rain.js';
+function listingFrames(body,code){
+ const names=body.match(/CV1_(?:RCSL|RCNT|RCLY)_3600_\d{14}_[a-f0-9]{64}\.png/gi)||[];
+ return parseRain({[code]:names},code,Date.now(),6)
+}
+// The official website also distributes its list as a classic script.
+// Load it with an opaque origin, never in the player’s own document.
+function isolatedListing(src,signal){
+ return new Promise(resolve=>{
+  const box=document.createElement('iframe');
+  box.setAttribute('sandbox','allow-scripts');box.hidden=true;
+  function done(text=''){
+   clearTimeout(timer);window.removeEventListener('message',receive);
+   signal.removeEventListener('abort',cancel);box.remove();resolve(text)
+  }
+  function cancel(){done()}
+  function receive(e){
+   if(e.source===box.contentWindow&&e.origin==='null'&&typeof e.data==='string'&&e.data.length<4000000)done(e.data)
+  }
+  const timer=setTimeout(cancel,5500);
+  window.addEventListener('message',receive);signal.addEventListener('abort',cancel,{once:true});
+  box.srcdoc='<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\' https://www.cwa.gov.tw/Data/js/obs_img/Observe_radar_rain.js"><meta name="referrer" content="no-referrer">'+
+   '<script src="'+src+'"><\/script>'+
+   '<script>parent.postMessage(typeof RadarRainImg==="undefined"?"":JSON.stringify(RadarRainImg),"*")<\/script>';
+  document.body.append(box)
+ })
+}
+async function officialHour(code,signal){
+ const src=cwaListing+'?v='+Math.floor(Date.now()/60000);
+ if(signal.aborted)return [];
+ return listingFrames(await isolatedListing(src,signal),code)
+}
 async function refreshRain(){
  const r=++revision,code=station;
  busy=true;phase='searching';progress(0,1);
@@ -299,18 +336,31 @@ async function refreshRain(){
  try{
   let items=[];
   try{
-   const response=await fetch(rainIndex+'?v='+Math.floor(Date.now()/60000),{signal:controller.signal,cache:'no-store'});
-   if(response.ok)items=parseRain(await response.json(),code,Date.now(),6)
+   items=await officialHour(code,controller.signal).catch(()=>[]);
+   if(items.length<2||items.at(-1).t<Date.now()-900000){
+    const backup=new AbortController(),stop=setTimeout(()=>backup.abort(),8000);
+    try{
+     const response=await fetch(rainIndex+'?v='+Math.floor(Date.now()/60000),{signal:backup.signal,cache:'no-store'});
+     if(response.ok)items=[...parseRain(await response.json(),code,Date.now(),6),...items]
+    }finally{clearTimeout(stop)}
+   }
   }catch{}
   if(r!==revision)return;
   lastChecked=Date.now();
-  const prior=frames.filter(f=>f.t!=null&&f.t>lastChecked-3600000);
+  const savedKey='rainNames-'+code;
+  let cached=[];
+  try{cached=parseRain({[code]:JSON.parse(getSaved(savedKey,'[]'))},code,lastChecked,6)}catch{}
+  const prior=[...cached,...frames.filter(f=>f.t!=null)];
   const listing=new Map(prior.map(f=>[f.t,{t:f.t,src:f.src}]));
   for(const f of items)listing.set(f.t,f);
-  items=[...listing.values()].sort((a,b)=>a.t-b.t);
+  items=rainHour([...listing.values()]);
   let ready=await prepareRain(items,r);
   if(r!==revision)return;
+  if(ready.length<2&&frames.length>=2&&!still){
+   clearBuffer(new Set(frames.map(f=>f.src)));phase='failed';return
+  }
   const missing=items.length-ready.length;
+  if(ready.length>=2)setSaved(savedKey,JSON.stringify(ready.map(f=>f.src.split('/').pop())));
   if(!ready.length){
    const src='https://cwaopendata.s3.ap-northeast-1.amazonaws.com/Observation/O-A0084-00'+(stations.indexOf(code)+1)+'.png?ts='+Math.floor(Date.now()/60000);
    ready=await prepareRain([{t:null,src}],r);
@@ -359,11 +409,14 @@ function renderStatus(){
  const status=$('status');
  status.hidden=phase!=='failed'||!frames.length;
  status.textContent=status.hidden?'':t('failed')+t('retained');
- if(station&&frames.length&&(still||lastLatest<Date.now()-900000)){
-  status.hidden=false;status.textContent=still?rainLabel(5):rainLabel(6)
+ if(station&&frames.length&&still){
+  status.hidden=false;status.textContent=rainLabel(5)
  }
  if(station&&rainMissing&&!still&&phase==='ready'){
   status.hidden=false;status.textContent=t('loaded',{a:frames.length,b:frames.length+rainMissing})+t('partial')
+ }
+ if(station&&lastLatest!==null&&lastLatest<Date.now()-900000){
+  status.hidden=false;status.textContent=rainLabel(6)+' · '+iso(lastLatest).slice(0,10)+' '+clock(lastLatest)
  }
  const info=[t('timezone')];
  if(lastChecked!==null)info.push(t('checked',{t:hm(lastChecked)}));
