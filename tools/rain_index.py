@@ -11,10 +11,15 @@ def collect(text):
     for m in pattern.finditer(text):
         frames[m[1]].add(m[0])
 
+sources=set()
 def response(r):
     if r.url.startswith('https://www.cwa.gov.tw/') and r.request.resource_type in ('document','script','xhr','fetch'):
         try:
-            collect(r.text())
+            body=r.text()
+            collect(body)
+            path=r.url.split('?')[0]
+            if len(pattern.findall(body))>1 and path.endswith(('.json','.js','.txt','.xml')):
+                sources.add(path)
         except Exception:
             pass
 
@@ -58,12 +63,13 @@ if __name__=='__main__':
         return -120<=now-t.timestamp()<=4*3600
     result={k:sorted(n for n in v if recent(n)) for k,v in frames.items()}
     print({k:len(v) for k,v in result.items()})
-    if min(map(len,result.values()))<2:
+    if max(map(len,result.values()))<2:
         raise SystemExit('Incomplete CWA listings; keeping last successful index')
     # Test only the newest frame at each station, without retaining images.
     import urllib.request, struct
     verified={}
     for code,names in result.items():
+        if not names: continue
         img=f'https://www.cwa.gov.tw/Data/radar_rain/CV1_{code}_3600/{names[-1]}'
         try:
             with urllib.request.urlopen(img,timeout=12) as response:
@@ -74,4 +80,6 @@ if __name__=='__main__':
             print(code,str(e))
     print(verified)
     result['verified']=verified
+    result['generatedAt']=int(now)
+    result['publicListings']=sorted(sources)
     Path('rain.json').write_text(json.dumps(result,indent=1))
