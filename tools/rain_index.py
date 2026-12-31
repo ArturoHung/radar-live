@@ -12,6 +12,12 @@ def collect(text):
         frames[m[1]].add(m[0])
 
 sources=set()
+listing_info={}
+def inspect_listing(body):
+    names=re.findall(r'(?m)(?:^|[;\n])\s*(?:(?:var|let|const)\s+|window\.)?([A-Za-z_$][\w$]*)\s*=',body)
+    listing_info['variables']=sorted(set(names))[:30]
+    listing_info['count']=len(pattern.findall(body))
+
 def response(r):
     if r.url.startswith('https://www.cwa.gov.tw/') and r.request.resource_type in ('document','script','xhr','fetch'):
         try:
@@ -20,6 +26,7 @@ def response(r):
             path=r.url.split('?')[0]
             if len(pattern.findall(body))>1 and path.endswith(('.json','.js','.txt','.xml')):
                 sources.add(path)
+                inspect_listing(body)
         except Exception:
             pass
 
@@ -52,7 +59,19 @@ def load(page):
             page.wait_for_timeout(600)
 
 if __name__=='__main__':
-    with sync_playwright() as p:
+    import urllib.request
+    src='https://www.cwa.gov.tw/Data/js/obs_img/Observe_radar_rain.js'
+    try:
+        with urllib.request.urlopen(src,timeout=12) as response_file:
+            payload=response_file.read().decode('utf-8-sig',errors='replace')
+            inspect_listing(payload)
+            collect(payload)
+            sources.add(src)
+            listing_info['cors']=response_file.headers.get('Access-Control-Allow-Origin','')
+    except OSError as e:
+        print(str(e))
+    if min(map(len,frames.values()))<40:
+      with sync_playwright() as p:
         browser=p.chromium.launch(channel='chrome')
         load(browser.new_page(locale='zh-TW',timezone_id='Asia/Taipei'))
         browser.close()
@@ -81,5 +100,6 @@ if __name__=='__main__':
     print(verified)
     result['verified']=verified
     result['generatedAt']=int(now)
+    result['listingInfo']=listing_info
     result['publicListings']=sorted(sources)
     Path('rain.json').write_text(json.dumps(result,indent=1))
