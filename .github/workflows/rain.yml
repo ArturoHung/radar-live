@@ -1,0 +1,27 @@
+name: Check rain radar sources
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/rain.yml']
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Read public CWA rain radar options
+        run: |
+          python -m pip install -q playwright
+          python - <<'PY'
+          from playwright.sync_api import sync_playwright
+          with sync_playwright() as pw:
+              browser=pw.chromium.launch(channel='chrome')
+              page=browser.new_page()
+              page.on("response",lambda r: print(r.status,r.url.split('?')[0]) if r.url.startswith('https://www.cwa.gov.tw/') and ('radar' in r.url.lower() or r.request.resource_type=='xhr') and '.png' not in r.url else None)
+              page.goto("https://www.cwa.gov.tw/V8/C/W/OBS_Radar_rain.html",wait_until='domcontentloaded')
+              page.wait_for_timeout(4500)
+              print(page.locator('select').evaluate_all('els=>els.map(s=>[s.id,s.options.length,s.options[0]?.outerHTML])'))
+              print(page.locator('img[src*="radar_rain"]').evaluate_all('els=>els.map(x=>x.src).slice(0,2)'))
+              print(page.locator('input[type=radio]').evaluate_all('els=>els.map(x=>[x.id,x.value])'))
+              browser.close()
+          PY
