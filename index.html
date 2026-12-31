@@ -88,6 +88,13 @@ html.standalone,html.standalone body,html.standalone #stage{touch-action:pan-x p
 #shareURL{font:inherit;color:inherit;background:var(--control);padding:8px;border:1px solid var(--line)}
 @media(max-width:410px){.header-actions{gap:3px}.icon-button,.icon-select{width:38px}header h1{font-size:clamp(14px,4.4vw,18px);letter-spacing:1px}}
 @media(max-width:345px){.icon-button,.icon-select{width:34px}header h1{letter-spacing:0}}
+header{flex-wrap:wrap}
+#mode{display:flex;width:100%;background:var(--control);padding:3px;border-radius:12px;gap:3px}
+#mode button{flex:1;min-height:36px;border:0;padding:5px;font-size:14px;font-weight:600;background:transparent;border-radius:9px}
+#mode button[aria-pressed=true]{background:var(--play);color:var(--on-play)}
+#station{width:100%;min-width:0;font-size:14px;line-height:1.2;border-radius:10px;height:44px}
+#controls [hidden]{display:none}
+#status{line-height:1.35}
 </style>
 </head>
 <body>
@@ -99,7 +106,7 @@ html.standalone,html.standalone body,html.standalone #stage{touch-action:pan-x p
     <div class="icon-select" id="themeWrap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1.2a2 2 0 0 0 1.6-3.2 1.5 1.5 0 0 1 1.2-2.3h1.2A3.8 3.8 0 0 0 21 12 9 9 0 0 0 12 3Z"/><circle cx="7.6" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/><circle cx="18" cy="11.5" r="1"/></svg><select id="theme" aria-label="主題色調"><option value="midnight">午夜墨藍</option><option value="ocean">深海藍</option><option value="morandi-beige">莫蘭迪米色</option><option value="morandi-green">莫蘭迪綠</option><option value="morandi-gray">莫蘭迪灰</option></select></div>
     <div class="icon-select" id="languageWrap"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.3 2.5 3.5 5.5 3.5 9S14.3 18.5 12 21c-2.3-2.5-3.5-5.5-3.5-9S9.7 5.5 12 3Z"/></svg><select id="language" aria-label="語言"><option value="zh-Hant">繁體中文</option><option value="en-US">English (US)</option><option value="ja">日本語</option><option value="ko">한국어</option><option value="vi">Tiếng Việt</option><option value="id">Bahasa Indonesia</option><option value="fil">Filipino</option><option value="th">ไทย</option></select></div>
   </div>
-</header>
+<div id="mode"><button id="whole" aria-pressed="true">全台回波</button><button id="rain" aria-pressed="false">降雨雷達</button></div></header>
 <section id="stage">
   <div id="empty"><div class="loader searching" id="loader" role="progressbar" aria-label="雷達圖片載入進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><strong id="percent">0%</strong></div><span id="loadnote">搜尋雷達影像</span></div>
   <div id="mapViewport" hidden><img id="pic" alt="中央氣象署雷達迴波" draggable="false" hidden></div>
@@ -114,13 +121,13 @@ html.standalone,html.standalone body,html.standalone #stage{touch-action:pan-x p
   </div>
   <div class="row zoom-row">
     <div class="zoom-group"><button id="zoomOut" type="button" aria-label="縮小">−</button><output id="zoomValue" aria-live="polite">100%</output><button id="zoomIn" type="button" aria-label="放大">+</button></div>
-    <select id="location" aria-label="縣市及外島定位" disabled></select>
+    <select id="station" hidden><option value="RCSL">新北樹林</option><option value="RCNT">臺中南屯</option><option value="RCLY">高雄林園</option></select><select id="location" aria-label="縣市及外島定位" disabled></select>
   </div>
   <div id="status" role="status" hidden></div>
   <div class="transport"><button id="play" aria-label="播放">▶</button></div>
   <small id="checked">台灣時間 UTC+8</small>
 </section>
-<footer><a data-i18n="official" href="https://www.cwa.gov.tw/V8/C/W/OBS_Radar.html" target="_blank" rel="noopener">氣象署官方雷達</a> · <a id="direct" data-i18n="direct" target="_blank" rel="noopener">測試原始圖片</a></footer>
+<footer><a id="official" data-i18n="official" href="https://www.cwa.gov.tw/V8/C/W/OBS_Radar.html" target="_blank" rel="noopener">氣象署官方雷達</a> · <a id="direct" data-i18n="direct" target="_blank" rel="noopener">測試原始圖片</a></footer>
 </main>
 <dialog id="shareBox" aria-labelledby="shareHeading">
  <div class="row"><strong id="shareHeading"></strong><button id="closeShare">×</button></div>
@@ -197,6 +204,144 @@ function renderLocations(){
  for(const r of REGIONS){const opt=document.createElement('option');opt.value=r[0];opt.textContent=regionName(r);opt.disabled=r[0]==='dongsha';select.append(opt)}
  select.value=region;select.disabled=zoom===100;
 }
+
+const stations=['RCSL','RCNT','RCLY'];
+const rainWords={
+ 'zh-Hant':['全台回波','降雨雷達','新北樹林','臺中南屯','高雄林園','暫無回放清單，僅顯示單站圖。時間請以圖面為準。','資料延遲','前往氣象署回放'],
+ 'en-US':['Taiwan','Rain radar','Shulin','Nantun','Linyuan','History unavailable. Check the time on the station image.','Delayed','CWA playback'],
+ ja:['台湾全域','降雨レーダー','樹林','南屯','林園','履歴なし。画像内の時刻をご確認ください。','遅延','気象署で再生'],
+ ko:['대만 전역','강우 레이더','수린','난툰','린위안','기록 없음. 이미지의 시간을 확인하세요.','지연','기상서 재생'],
+ vi:['Đài Loan','Radar mưa','Shulin','Nantun','Linyuan','Không có lịch sử. Xem giờ trên ảnh.','Chậm','Xem tại CWA'],
+ id:['Taiwan','Radar hujan','Shulin','Nantun','Linyuan','Riwayat tidak tersedia. Lihat waktu di gambar.','Terlambat','Putar di CWA'],
+ fil:['Taiwan','Radar ng ulan','Shulin','Nantun','Linyuan','Walang history. Tingnan ang oras sa larawan.','Naantala','Panoorin sa CWA'],
+ th:['ไต้หวัน','เรดาร์ฝน','ซู่หลิน','หนานถุน','หลินหยวน','ไม่มีประวัติ ดูเวลาจากภาพ','ล่าช้า','ดูที่ CWA']
+};
+const rainLabel=n=>rainWords[lang][n];
+const rainPage='https://www.cwa.gov.tw/V8/C/W/OBS_Radar_rain.html';
+const rainIndex='https://raw.githubusercontent.com/ArturoHung/radar-live/rain-data/rain.json';
+let station='',still=false,paintId=0,buffer=new Map(),rainZoom=100;
+const clock=t=>iso(t).slice(11,station?19:16);
+const stationName=()=>rainLabel(2+stations.indexOf(station));
+function modeLabels(){
+ $('whole').textContent=rainLabel(0);$('rain').textContent=rainLabel(1);
+ $('whole').setAttribute('aria-pressed',!station);$('rain').setAttribute('aria-pressed',!!station);
+ $('station').hidden=!station;$('location').hidden=!!station;
+ for(let i=0;i<3;i++)$('station').options[i].textContent=rainLabel(i+2);
+ $('station').setAttribute('aria-label',rainLabel(1));
+ $('official').href=station?rainPage:'https://www.cwa.gov.tw/V8/C/W/OBS_Radar.html';
+ $('official').textContent=station?rainLabel(7):t('official');
+ if(station)document.querySelector('[data-i18n=subtitle]').textContent='CWA · '+stationName();
+ if(station&&still&&frames.length)$('time').textContent=stationName();
+}
+function switchMode(code){
+ if(code===station)return;
+ play(false);revision++;busy=false;paintId++;clearBuffer();cache.clear();
+ station=code;frames=[];index=0;lastLatest=lastChecked=null;still=false;
+ if(code){$('station').value=code;setSaved('rainStation',code)}
+ $('mapViewport').hidden=true;$('pic').removeAttribute('src');$('empty').hidden=false;
+ $('seek').disabled=true;$('seek').value=0;$('play').disabled=true;
+ $('time').textContent=$('start').textContent=$('end').textContent='--:--';$('pos').textContent='—';
+ $('direct').removeAttribute('href');
+ setZoom(code?rainZoom:Number(getSaved('radarZoom',100)),false);
+ applyLanguage();refresh()
+}
+function parseRain(data,code,now,count){
+ const byTime=new Map();
+ for(const name of data[code]||[]){
+  const m=/^CV1_(RCSL|RCNT|RCLY)_3600_(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)(\d\d)_[a-f0-9]{64}\.png$/i.exec(name);
+  if(!m||m[1]!==code)continue;
+  const t=Date.UTC(+m[2],m[3]-1,+m[4],m[5]-8,+m[6],+m[7]);
+  if(t>now+30000||t<=now-count*step||iso(t).slice(0,19).replace(/[-T:]/g,'')!==m.slice(2).join(''))continue;
+  byTime.set(t,{t,src:'https://www.cwa.gov.tw/Data/radar_rain/CV1_'+code+'_3600/'+name})
+ }
+ return [...byTime.values()].sort((a,b)=>a.t-b.t)
+}
+
+function clearBuffer(keep=new Set()){
+ for(const [src,item] of buffer)if(!keep.has(src)){buffer.delete(src);item.cancel()}
+}
+function warm(src){
+ if(buffer.has(src))return buffer.get(src).promise;
+ const im=new Image(),entry={};buffer.set(src,entry);
+ entry.promise=new Promise(resolve=>{
+  let done=false;
+  const finish=ok=>{if(done)return;done=true;clearTimeout(timeout);im.onload=im.onerror=null;resolve(ok?im:null)};
+  const timeout=setTimeout(()=>finish(false),10000);
+  entry.cancel=()=>{finish(false);im.removeAttribute('src')};
+  im.onerror=()=>finish(false);im.onload=()=>finish(im.naturalWidth>0);im.src=src
+ });
+ return entry.promise
+}
+async function paintRain(i,dir=1){
+ const token=++paintId;let misses=0;
+ clearTimeout(timer);
+ while(station&&frames.length){
+  const f=frames[i];if(!f)return;
+  const keep=new Set([f.src,$('pic').src]);
+  if(playing)for(let j=1;j<=3;j++)keep.add(frames[(i+j)%frames.length].src);
+  clearBuffer(keep);
+  const loading=warm(f.src);
+  if(playing)for(const src of keep)if(src&&src!==$('pic').src)warm(src);
+  const im=await loading;
+  if(token!==paintId)return;
+  if(im){
+   index=i;f.im=im;draw();delete f.im;
+   $('play').disabled=frames.length<2;$('seek').disabled=frames.length<2;
+   if(still){$('time').textContent=stationName();$('start').textContent=$('end').textContent='—'}
+   if(frames.length<2)play(false);
+   phase='ready';renderStatus();tick();queueLayout();return
+  }
+  frames.splice(i,1);
+  if(++misses>=3){frames=[];lastLatest=null;break}
+  if(lastLatest===f.t)lastLatest=frames.at(-1)?.t??null;
+  i=dir<0?frames.length-1:i%Math.max(1,frames.length)
+ }
+ if(token===paintId){
+  play(false);$('play').disabled=$('seek').disabled=true;
+  $('mapViewport').hidden=true;$('empty').hidden=false;phase='failed';renderStatus();queueLayout()
+ }
+}
+async function refreshRain(){
+ const r=++revision,code=station,n=Number($('count').value);
+ busy=true;phase='searching';progress(0,1);
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),10000);
+ try{
+  let items=[];
+  try{
+   const response=await fetch(rainIndex+'?v='+Math.floor(Date.now()/60000),{signal:controller.signal,cache:'no-store'});
+   if(response.ok)items=parseRain(await response.json(),code,Date.now(),n)
+  }catch{}
+  if(r!==revision)return;
+  lastChecked=Date.now();
+  if(!items.length&&!still&&frames.length){
+   items=frames.filter(f=>f.t>Date.now()-n*step)
+  }
+  const old=frames[index]?.t,prev=lastLatest;
+  still=!items.length;
+  if(still){
+   items=[{t:null,src:'https://cwaopendata.s3.ap-northeast-1.amazonaws.com/Observation/O-A0084-00'+(stations.indexOf(code)+1)+'.png?ts='+Math.floor(Date.now()/60000)}]
+  }
+  frames=items;lastLatest=frames.at(-1).t;
+  const match=frames.findIndex(f=>f.t===old);
+  index=prev===lastLatest&&match>=0?match:frames.length-1;
+  $('direct').href=frames[index].src;
+  await paintRain(index,-1);
+  if(r!==revision)return;
+  if(!frames.length&&!still){
+   still=true;frames=[{t:null,src:'https://cwaopendata.s3.ap-northeast-1.amazonaws.com/Observation/O-A0084-00'+(stations.indexOf(code)+1)+'.png'}];
+   await paintRain(0)
+  }
+  if(r===revision&&$('shareBox').open&&preparedTime!==lastLatest)prepareShot()
+ }finally{
+  clearTimeout(timeout);
+  if(r===revision){busy=false;$('loader').classList.remove('searching');renderStatus();queueLayout()}
+ }
+}
+$('whole').onclick=()=>switchMode('');
+$('rain').onclick=()=>switchMode($('station').value);
+$('station').onchange=()=>switchMode($('station').value);
+loadChoice('station','rainStation');
+
 function syncSettings(){
  const hours={'zh-Hant':' 小時','en-US':' hour',ja:'時間',ko:'시간',vi:' giờ',id:' jam',fil:' oras',th:' ชม.'};
  for(const opt of $('count').options){
@@ -211,9 +356,12 @@ function renderStatus(){
  const status=$('status');
  status.hidden=phase!=='failed'||!frames.length;
  status.textContent=status.hidden?'':t('failed')+t('retained');
+ if(station&&frames.length&&(still||lastLatest<Date.now()-900000)){
+  status.hidden=false;status.textContent=still?rainLabel(5):rainLabel(6)
+ }
  const info=[t('timezone')];
  if(lastChecked!==null)info.push(t('checked',{t:hm(lastChecked)}));
- if(lastLatest!==null)info.push(t('latest',{t:hm(lastLatest)}));
+ if(lastLatest!==null)info.push(t('latest',{t:clock(lastLatest)}));
  $('checked').textContent=info.join(' · ');
  $('loadnote').textContent=phase==='failed'&&!frames.length?t('loadFailed'):a>0?t('loaded',{a,b:n}):t('loading');
  $('loader').setAttribute('aria-label',t('loading'));
@@ -227,7 +375,7 @@ function applyLanguage(){
  $('pic').alt=t('image');$('count').setAttribute('aria-label',t('count'));$('speed').setAttribute('aria-label',t('speed'));
  for(const opt of $('theme').options)opt.textContent=t(opt.value);
  $('play').setAttribute('aria-label',t(playing?'pause':'play'));$('play').title=t(playing?'pause':'play');
- renderLocations();renderStatus();queueLayout();
+ modeLabels();renderLocations();renderStatus();queueLayout();
 }
 function applyTheme(theme){
  const previousThemes={forest:'morandi-green',violet:'morandi-beige',pearl:'morandi-gray','navy-gray':'morandi-gray','navy-blue':'morandi-beige','navy-green':'morandi-green'};theme=previousThemes[theme]||theme;
@@ -237,7 +385,7 @@ function applyTheme(theme){
 }
 function setZoom(v,save=true){zoom=Math.max(100,Math.min(500,100+Math.round((Number(v)-100)/100)*100));if(!Number.isFinite(zoom))zoom=100;
  $('zoomValue').textContent=zoom+'%';$('zoomOut').disabled=zoom===100;$('zoomIn').disabled=zoom===500;$('location').disabled=zoom===100;
- if(save)setSaved('radarZoom',zoom);layoutMap()}
+ if(station)rainZoom=zoom;else if(save)setSaved('radarZoom',zoom);layoutMap()}
 function layoutMap(){
  const stage=$('stage'),img=$('pic');
  // The CWA source is 3600 × 3600. The square viewport fills the square frame, including when zoomed.
@@ -247,7 +395,7 @@ function layoutMap(){
  // CWA CV1_TW_3600 whole image grid: 118–124 E, 20.5–26.5 N.
  // Center the selected geographic point exactly. Beyond the grid the stage is visible.
  const r=REGIONS.find(x=>x[0]===region)||REGIONS[0];
- const x=(r[6]-118)/6,y=(26.5-r[5])/6;
+ const x=station ? 0.5 : (r[6]-118)/6,y=station ? 0.5 : (26.5-r[5])/6;
  img.style.transform='translate('+(bw/2-x*bw*z)+'px,'+(bh/2-y*bh*z)+'px) scale('+z+')';
 }
 // Constrain the square by BOTH available width and height on small screens.
@@ -287,12 +435,13 @@ function progress(k,n){searchFound=k;searchTarget=n;const p=Math.min(100,Math.ro
 function probe(t){if(cache.has(t))return Promise.resolve(cache.get(t));return new Promise(resolve=>{const im=new Image();let done=false;const finish=ok=>{if(done)return;done=true;clearTimeout(timeout);im.onload=im.onerror=null;const f=ok?{t,im}:null;if(f)cache.set(t,f);resolve(f)};const timeout=setTimeout(()=>finish(false),8000);im.onload=()=>finish(im.naturalWidth>0);im.onerror=()=>finish(false);im.src=url(t)})}
 function draw(){if(!frames.length)return;index=Math.max(0,Math.min(index,frames.length-1));const f=frames[index],img=$('pic');
  if(img.getAttribute('src')!==f.im.src)img.src=f.im.src;img.hidden=false;$('mapViewport').hidden=false;$('empty').hidden=true;layoutMap();
- $('time').textContent=iso(f.t).slice(0,10)+' '+hm(f.t);$('pos').textContent=(index+1)+' / '+frames.length;$('seek').disabled=false;$('seek').max=frames.length-1;$('seek').value=index;$('start').textContent=hm(frames[0].t);$('end').textContent=hm(frames[frames.length-1].t);$('direct').href=url(f.t);
+ $('time').textContent=iso(f.t).slice(0,10)+' '+clock(f.t);$('pos').textContent=(index+1)+' / '+frames.length;$('seek').disabled=false;$('seek').max=frames.length-1;$('seek').value=index;$('start').textContent=clock(frames[0].t);$('end').textContent=clock(frames[frames.length-1].t);$('direct').href=f.src||url(f.t);
 }
-function tick(){clearTimeout(timer);if(playing&&frames.length)timer=setTimeout(()=>{index=(index+1)%frames.length;draw();tick()},(index===frames.length-1?1500:500)/Number($('speed').value))}
+function tick(){clearTimeout(timer);if(playing&&frames.length)timer=setTimeout(()=>{if(station){paintRain((index+1)%frames.length);return}index=(index+1)%frames.length;draw();tick()},(index===frames.length-1?1500:500)/Number($('speed').value))}
 function play(v){playing=v;$('play').textContent=v?'Ⅱ':'▶';$('play').setAttribute('aria-label',t(v?'pause':'play'));$('play').title=t(v?'pause':'play');tick()}
-function jump(i){if(!frames.length)return;play(false);index=i;draw()}
+function jump(i){if(!frames.length)return;play(false);if(station){paintRain(i);return}index=i;draw()}
 async function refresh(){
+ if(station)return refreshRain();
  const r=++revision;busy=true;phase='searching';const n=Number($('count').value),now=Math.floor(Date.now()/step)*step,found=[];progress(0,n);$('direct').href=url(now);
  for(let k=0;k<144&&found.length<n;k+=4){const batch=await Promise.all(Array.from({length:Math.min(4,144-k)},(_,j)=>probe(now-(k+j)*step)));if(r!==revision)return;found.push(...batch.filter(Boolean));progress(found.length,n);if(!found.length&&k>=20)break}
  if(r!==revision)return;busy=false;lastChecked=Date.now();$('loader').classList.remove('searching');
@@ -301,7 +450,7 @@ async function refresh(){
   frames=found.slice(0,n).reverse();
   const match=frames.findIndex(f=>f.t===old);
   index=latest!==lastLatest||!playing||match<0?frames.length-1:match;
-  lastLatest=latest;phase='ready';draw();tick();
+  lastLatest=latest;phase='ready';$('play').disabled=false;draw();tick();
   if($('shareBox').open&&preparedTime!==latest)prepareShot();
  }else{phase='failed'}
  renderStatus();queueLayout();for(const t of cache.keys())if(t<now-86400000)cache.delete(t);
@@ -317,7 +466,7 @@ const shareStrings={
  th:["แชร์","ปิด","แชร์ลิงก์","แชร์ภาพ","กำลังสร้างภาพ…","สร้างภาพไม่สำเร็จ โปรดลองอีกครั้ง","คัดลอกลิงก์แล้ว","กดค้างเพื่อคัดลอก","แชร์ภาพไม่ได้ โปรดแชร์ลิงก์","กำลังรอภาพ"]
 };
 const shareText=i=>shareStrings[lang][i];
-const pageURL='https://arturohung.github.io/radar-live/';
+const baseURL='https://arturohung.github.io/radar-live/';
 let shot=null,shotUrl='',session=0,preparedTime=null;
 function shareLabels(){
  $('share').title=shareText(0);$('share').setAttribute('aria-label',shareText(0));
@@ -339,11 +488,11 @@ function exportPng(image,f){
  }
  ctx.fillStyle=color('bg');ctx.fillRect(0,0,1200,1460);
  label('RADAR LIVE',40,79,51,750,'text','left',430);
- label(t('subtitle'),1160,77,34,500,'muted','right',650);
+ label(station?'CWA · '+rainLabel(1):t('subtitle'),1160,77,34,500,'muted','right',650);
  ctx.save();ctx.beginPath();ctx.rect(40,120,1120,1120);ctx.clip();
  ctx.fillStyle=color('stage');ctx.fillRect(40,120,1120,1120);
  const size=1120*f.z;ctx.drawImage(image,600-f.x*size,680-f.y*size,size,size);ctx.restore();
- label(iso(f.time).slice(0,10)+'  '+hm(f.time),40,1326,51,700,'text','left',750);
+ label(iso(f.time).slice(0,10)+'  '+clock(f.time),40,1326,51,700,'text','left',750);
  label(f.z*100+'%',1160,1326,44,650,'accent','right',285);
  label(t('timezone'),40,1406,33,500,'muted','left',535);
  label(f.place,1160,1406,36,600,'text','right',560);
@@ -356,7 +505,7 @@ function shareImage(src){
  return new Promise((resolve,reject)=>{
   const im=new Image();im.crossOrigin='anonymous';im.referrerPolicy='no-referrer';
   const timeout=setTimeout(()=>{im.onload=im.onerror=null;reject(Error('timeout'))},10000);
-  im.onload=()=>{clearTimeout(timeout);if(im.naturalWidth===3600&&im.naturalHeight===3600)resolve(im);else reject(Error('size'))};
+  im.onload=()=>{clearTimeout(timeout);if(im.naturalWidth===im.naturalHeight&&(station||im.naturalWidth===3600))resolve(im);else reject(Error('size'))};
   im.onerror=()=>{clearTimeout(timeout);reject(Error('image'))};im.src=src;
  });
 }
@@ -366,9 +515,9 @@ async function prepareShot(){
  if(time===null){$('shareMsg').textContent=shareText(9);return}
  preparedTime=time;
  const r=REGIONS.find(v=>v[0]===region)||REGIONS[0];
- const f={time,z:zoom/100,x:zoom===100 ? 0.5 : (r[6]-118)/6,y:zoom===100 ? 0.5 : (26.5-r[5])/6,place:zoom===100?t('all'):regionName(r)};
+ const f=station?{time,z:zoom/100,x:0.5,y:0.5,place:stationName()}:{time,z:zoom/100,x:zoom===100 ? 0.5 : (r[6]-118)/6,y:zoom===100 ? 0.5 : (26.5-r[5])/6,place:zoom===100?t('all'):regionName(r)};
  $('shareMsg').textContent=shareText(4);
- const src=url(time);
+ const src=station?frames.at(-1).src:url(time);
  // Only the public, timestamped CWA URL goes to the fallback image service.
  for(const link of [src,'https://wsrv.nl/?url='+encodeURIComponent(src)+'&output=png']){
   try{
@@ -388,6 +537,7 @@ $('share').onclick=()=>{shareLabels();$('shareBox').showModal();prepareShot()};
 $('closeShare').onclick=()=>$('shareBox').close();
 $('shareBox').onclose=clearShot;
 $('sendLink').onclick=async()=>{
+ const pageURL=baseURL+(station?'?station='+station:'');
  if(navigator.share){try{await navigator.share({title:'Radar Live',url:pageURL});return}catch(e){if(e.name==='AbortError')return}}
  try{await navigator.clipboard.writeText(pageURL);$('shareMsg').textContent=shareText(6)}
  catch{$('shareURL').value=pageURL;$('shareURL').hidden=false;$('shareURL').select();$('shareMsg').textContent=shareText(7)}
@@ -413,7 +563,7 @@ function configureZoom(){const standalone=standaloneQuery.matches||navigator.sta
 configureZoom();if(standaloneQuery.addEventListener)standaloneQuery.addEventListener('change',configureZoom);
 function preventStandalonePinch(e){if(root.classList.contains('standalone')&&e.cancelable)e.preventDefault()}
 document.addEventListener('gesturestart',preventStandalonePinch,{passive:false});document.addEventListener('gesturechange',preventStandalonePinch,{passive:false});document.addEventListener('touchmove',e=>{if(e.touches.length>1)preventStandalonePinch(e)},{passive:false});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!busy)refresh()});refresh();setInterval(()=>{if(!busy&&!document.hidden)refresh()},60000);queueLayout();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!busy)refresh()});const initialStation=new URLSearchParams(window.location?.search).get('station');if(stations.includes(initialStation))switchMode(initialStation);else refresh();setInterval(()=>{if(!busy&&!document.hidden)refresh()},60000);queueLayout();
 </script>
 </body>
 </html>
