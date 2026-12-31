@@ -46,7 +46,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,.icon-select:focus
 .settings-row label:focus-within{outline:2px solid var(--focus);outline-offset:2px}
 .settings-row select{position:absolute;inset:0;width:100%;height:100%;min-height:0;opacity:0;cursor:pointer;font-size:16px}
 .settings-row b{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:650;font-variant-numeric:tabular-nums;pointer-events:none}
-.settings-row b:after{content:"";width:6px;height:6px;border:solid var(--text);border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}
+.settings-row b.fixed:after{display:none} .settings-row b:after{content:"";width:6px;height:6px;border:solid var(--text);border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}
 .zoom-group{justify-content:space-between;height:var(--zoom-control-height);display:flex;align-items:center;border:1px solid var(--line);border-radius:10px;background:var(--control);flex:none;overflow:hidden}
 .zoom-group button{border:0;border-radius:0;background:transparent;min-width:0;width:32%;max-width:48px;height:100%;min-height:0;padding:0;font-size:23px;line-height:1}
 .zoom-group output{flex:1;font-size:13px;font-weight:650;font-variant-numeric:tabular-nums;min-width:46px;text-align:center}
@@ -219,7 +219,7 @@ const rainWords={
 const rainLabel=n=>rainWords[lang][n];
 const rainPage='https://www.cwa.gov.tw/V8/C/W/OBS_Radar_rain.html';
 const rainIndex='https://raw.githubusercontent.com/ArturoHung/radar-live/rain-data/rain.json';
-let station='',still=false,paintId=0,buffer=new Map(),rainZoom=100;
+let station='',still=false,rainMissing=0,buffer=new Map(),rainZoom=100;
 const clock=t=>iso(t).slice(11,station?19:16);
 const stationName=()=>rainLabel(2+stations.indexOf(station));
 function modeLabels(){
@@ -235,9 +235,9 @@ function modeLabels(){
 }
 function switchMode(code){
  if(code===station)return;
- play(false);revision++;busy=false;paintId++;clearBuffer();cache.clear();
+ play(false);revision++;busy=false;rainMissing=0;clearBuffer();cache.clear();
  station=code;frames=[];index=0;lastLatest=lastChecked=null;still=false;
- if(code){$('station').value=code;setSaved('rainStation',code)}
+ if(code){$('count').value='6';$('station').value=code;setSaved('rainStation',code)}else loadChoice('count');
  $('mapViewport').hidden=true;$('pic').removeAttribute('src');$('empty').hidden=false;
  $('seek').disabled=true;$('seek').value=0;$('play').disabled=true;
  $('time').textContent=$('start').textContent=$('end').textContent='--:--';$('pos').textContent='—';
@@ -272,66 +272,65 @@ function warm(src){
  });
  return entry.promise
 }
-async function paintRain(i,dir=1){
- const token=++paintId;let misses=0;
- clearTimeout(timer);
- while(station&&frames.length){
-  const f=frames[i];if(!f)return;
-  const keep=new Set([f.src,$('pic').src]);
-  if(playing)for(let j=1;j<=3;j++)keep.add(frames[(i+j)%frames.length].src);
-  clearBuffer(keep);
-  const loading=warm(f.src);
-  if(playing)for(const src of keep)if(src&&src!==$('pic').src)warm(src);
-  const im=await loading;
-  if(token!==paintId)return;
-  if(im){
-   index=i;f.im=im;draw();delete f.im;
-   $('play').disabled=frames.length<2;$('seek').disabled=frames.length<2;
-   if(still){$('time').textContent=stationName();$('start').textContent=$('end').textContent='—'}
-   if(frames.length<2)play(false);
-   phase='ready';renderStatus();tick();queueLayout();return
+async function prepareRain(items,r){
+ if(!items.length)return [];
+ let cursor=0,done=0;
+ progress(0,items.length);
+ async function worker(){
+  while(cursor<items.length&&revision===r){
+   const f=items[cursor++];
+   f.im=await warm(f.src);
+   if(revision!==r)return;
+   if(!f.im){
+    buffer.delete(f.src);
+    f.im=await warm(f.src);
+    if(revision!==r)return
+   }
+   progress(++done,items.length)
   }
-  frames.splice(i,1);
-  if(++misses>=3){frames=[];lastLatest=null;break}
-  if(lastLatest===f.t)lastLatest=frames.at(-1)?.t??null;
-  i=dir<0?frames.length-1:i%Math.max(1,frames.length)
  }
- if(token===paintId){
-  play(false);$('play').disabled=$('seek').disabled=true;
-  $('mapViewport').hidden=true;$('empty').hidden=false;phase='failed';renderStatus();queueLayout()
- }
+ await Promise.all(Array.from({length:Math.min(3,items.length)},worker));
+ return items.filter(f=>f.im)
 }
 async function refreshRain(){
- const r=++revision,code=station,n=Number($('count').value);
+ const r=++revision,code=station;
  busy=true;phase='searching';progress(0,1);
- const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),10000);
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000);
  try{
   let items=[];
   try{
    const response=await fetch(rainIndex+'?v='+Math.floor(Date.now()/60000),{signal:controller.signal,cache:'no-store'});
-   if(response.ok)items=parseRain(await response.json(),code,Date.now(),n)
+   if(response.ok)items=parseRain(await response.json(),code,Date.now(),6)
   }catch{}
   if(r!==revision)return;
   lastChecked=Date.now();
-  if(!items.length&&!still&&frames.length){
-   items=frames.filter(f=>f.t>Date.now()-n*step)
+  const prior=frames.filter(f=>f.t!=null&&f.t>lastChecked-3600000);
+  const listing=new Map(prior.map(f=>[f.t,{t:f.t,src:f.src}]));
+  for(const f of items)listing.set(f.t,f);
+  items=[...listing.values()].sort((a,b)=>a.t-b.t);
+  let ready=await prepareRain(items,r);
+  if(r!==revision)return;
+  const missing=items.length-ready.length;
+  if(!ready.length){
+   const src='https://cwaopendata.s3.ap-northeast-1.amazonaws.com/Observation/O-A0084-00'+(stations.indexOf(code)+1)+'.png?ts='+Math.floor(Date.now()/60000);
+   ready=await prepareRain([{t:null,src}],r);
+   if(r!==revision)return
+  }
+  if(!ready.length){
+   phase='failed';clearBuffer(new Set(frames.map(f=>f.src)));return
   }
   const old=frames[index]?.t,prev=lastLatest;
-  still=!items.length;
-  if(still){
-   items=[{t:null,src:'https://cwaopendata.s3.ap-northeast-1.amazonaws.com/Observation/O-A0084-00'+(stations.indexOf(code)+1)+'.png?ts='+Math.floor(Date.now()/60000)}]
-  }
-  frames=items;lastLatest=frames.at(-1).t;
+  frames=ready;lastLatest=frames.at(-1).t;still=lastLatest===null;
+  rainMissing=missing;
   const match=frames.findIndex(f=>f.t===old);
   index=prev===lastLatest&&match>=0?match:frames.length-1;
-  $('direct').href=frames[index].src;
-  await paintRain(index,-1);
-  if(r!==revision)return;
-  if(!frames.length&&!still){
-   still=true;frames=[{t:null,src:'https://cwaopendata.s3.ap-northeast-1.amazonaws.com/Observation/O-A0084-00'+(stations.indexOf(code)+1)+'.png'}];
-   await paintRain(0)
-  }
-  if(r===revision&&$('shareBox').open&&preparedTime!==lastLatest)prepareShot()
+  phase='ready';draw();
+  clearBuffer(new Set(frames.map(f=>f.src)));
+  $('play').disabled=$('seek').disabled=frames.length<2;
+  if(still){$('time').textContent=stationName();$('start').textContent=$('end').textContent='—'}
+  if(frames.length<2)play(false);
+  else if(prev!==lastLatest||match<0)tick();
+  if($('shareBox').open&&preparedTime!==lastLatest)prepareShot()
  }finally{
   clearTimeout(timeout);
   if(r===revision){busy=false;$('loader').classList.remove('searching');renderStatus();queueLayout()}
@@ -343,11 +342,15 @@ $('station').onchange=()=>switchMode($('station').value);
 loadChoice('station','rainStation');
 
 function syncSettings(){
+ $('count').disabled=!!station;
+ $('countValue').classList.toggle('fixed',!!station);
+ $('countValue').setAttribute('aria-hidden',station?'false':'true');
  const hours={'zh-Hant':' 小時','en-US':' hour',ja:'時間',ko:'시간',vi:' giờ',id:' jam',fil:' oras',th:' ชม.'};
  for(const opt of $('count').options){
   const h=Number(opt.value)/6;
   opt.textContent=h+hours[lang]+(lang==='en-US'&&h>1?'s':'');
-  if(opt.value===$('count').value)$('countValue').textContent=opt.textContent;
+  opt.hidden=!!station&&h!==1;
+  if(station?h===1:opt.value===$('count').value)$('countValue').textContent=opt.textContent;
  }
  $('speedValue').textContent=$('speed').value+'×';
 }
@@ -358,6 +361,9 @@ function renderStatus(){
  status.textContent=status.hidden?'':t('failed')+t('retained');
  if(station&&frames.length&&(still||lastLatest<Date.now()-900000)){
   status.hidden=false;status.textContent=still?rainLabel(5):rainLabel(6)
+ }
+ if(station&&rainMissing&&!still&&phase==='ready'){
+  status.hidden=false;status.textContent=t('loaded',{a:frames.length,b:frames.length+rainMissing})+t('partial')
  }
  const info=[t('timezone')];
  if(lastChecked!==null)info.push(t('checked',{t:hm(lastChecked)}));
@@ -433,13 +439,17 @@ function fitViewport(){
 }
 function progress(k,n){searchFound=k;searchTarget=n;const p=Math.min(100,Math.round(k/n*100));$('loader').style.setProperty('--progress',p+'%');$('loader').setAttribute('aria-valuenow',p);$('percent').textContent=p+'%';$('loader').classList.add('searching');renderStatus()}
 function probe(t){if(cache.has(t))return Promise.resolve(cache.get(t));return new Promise(resolve=>{const im=new Image();let done=false;const finish=ok=>{if(done)return;done=true;clearTimeout(timeout);im.onload=im.onerror=null;const f=ok?{t,im}:null;if(f)cache.set(t,f);resolve(f)};const timeout=setTimeout(()=>finish(false),8000);im.onload=()=>finish(im.naturalWidth>0);im.onerror=()=>finish(false);im.src=url(t)})}
-function draw(){if(!frames.length)return;index=Math.max(0,Math.min(index,frames.length-1));const f=frames[index],img=$('pic');
- if(img.getAttribute('src')!==f.im.src)img.src=f.im.src;img.hidden=false;$('mapViewport').hidden=false;$('empty').hidden=true;layoutMap();
+function draw(){if(!frames.length)return;index=Math.max(0,Math.min(index,frames.length-1));const f=frames[index];let img=$('pic');
+ if(station&&img!==f.im){
+  f.im.id='pic';f.im.alt=t('image');f.im.draggable=false;
+  img.replaceWith(f.im);img=f.im
+ }
+ if(!station&&img.getAttribute('src')!==f.im.src)img.src=f.im.src;img.hidden=false;$('mapViewport').hidden=false;$('empty').hidden=true;layoutMap();
  $('time').textContent=iso(f.t).slice(0,10)+' '+clock(f.t);$('pos').textContent=(index+1)+' / '+frames.length;$('seek').disabled=false;$('seek').max=frames.length-1;$('seek').value=index;$('start').textContent=clock(frames[0].t);$('end').textContent=clock(frames[frames.length-1].t);$('direct').href=f.src||url(f.t);
 }
-function tick(){clearTimeout(timer);if(playing&&frames.length)timer=setTimeout(()=>{if(station){paintRain((index+1)%frames.length);return}index=(index+1)%frames.length;draw();tick()},(index===frames.length-1?1500:500)/Number($('speed').value))}
+function tick(){clearTimeout(timer);if(playing&&frames.length)timer=setTimeout(()=>{index=(index+1)%frames.length;draw();tick()},(index===frames.length-1?1500:500)/Number($('speed').value))}
 function play(v){playing=v;$('play').textContent=v?'Ⅱ':'▶';$('play').setAttribute('aria-label',t(v?'pause':'play'));$('play').title=t(v?'pause':'play');tick()}
-function jump(i){if(!frames.length)return;play(false);if(station){paintRain(i);return}index=i;draw()}
+function jump(i){if(!frames.length)return;play(false);index=i;draw()}
 async function refresh(){
  if(station)return refreshRain();
  const r=++revision;busy=true;phase='searching';const n=Number($('count').value),now=Math.floor(Date.now()/step)*step,found=[];progress(0,n);$('direct').href=url(now);
